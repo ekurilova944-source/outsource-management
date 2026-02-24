@@ -1,0 +1,420 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Дашборд менеджера{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<style>
+    .status-badge {
+        padding: 0.5em 1em;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .status-new {
+        background-color: #e3f2fd;
+        color: #0d47a1;
+    }
+
+    .status-progress {
+        background-color: #fff3e0;
+        color: #e65100;
+    }
+
+    .status-completed {
+        background-color: #e8f5e8;
+        color: #1b5e20;
+    }
+
+    .status-hold {
+        background-color: #ffebee;
+        color: #b71c1c;
+    }
+
+    .activity-item {
+        transition: background-color 0.2s;
+    }
+
+        .activity-item:hover {
+            background-color: #f8f9fa;
+        }
+
+    .activity-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Заголовок -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">Панель управления</h1>
+            <p class="text-muted mb-0">Добро пожаловать, {{ request.user.get_full_name|default:request.user.username }}!</p>
+        </div>
+        <div class="text-muted">
+            <i class="fas fa-calendar-alt me-2"></i>{% now "d E Y" %}
+        </div>
+    </div>
+
+    <!-- Карточки с основными метриками -->
+    <div class="row g-4 mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-primary bg-opacity-10 rounded-3 p-3 me-3">
+                            <i class="fas fa-project-diagram fa-2x text-primary"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="text-muted mb-1">Всего проектов</h6>
+                            <h3 class="mb-0">{{ total_projects }}</h3>
+                            <small class="text-success">
+                                <i class="fas fa-arrow-up me-1"></i>{{ active_projects }} активных
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-success bg-opacity-10 rounded-3 p-3 me-3">
+                            <i class="fas fa-tasks fa-2x text-success"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="text-muted mb-1">Всего задач</h6>
+                            <h3 class="mb-0">{{ total_tasks }}</h3>
+                            {% if overdue_tasks > 0 %}
+                            <small class="text-danger">
+                                <i class="fas fa-exclamation-circle me-1"></i>{{ overdue_tasks }} просрочено
+                            </small>
+                            {% else %}
+                            <small class="text-success">
+                                <i class="fas fa-check-circle me-1"></i>Нет просрочек
+                            </small>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-info bg-opacity-10 rounded-3 p-3 me-3">
+                            <i class="fas fa-ruble-sign fa-2x text-info"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="text-muted mb-1">Общий бюджет</h6>
+                            <h3 class="mb-0">{{ total_budget|floatformat:0 }} ₽</h3>
+                            <small class="text-info">
+                                <i class="fas fa-calendar me-1"></i>{{ monthly_payments|floatformat:0 }} ₽ за месяц
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-warning bg-opacity-10 rounded-3 p-3 me-3">
+                            <i class="fas fa-users fa-2x text-warning"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="text-muted mb-1">Команда</h6>
+                            <h3 class="mb-0">{{ total_freelancers }}</h3>
+                            <small class="text-warning">
+                                <i class="fas fa-user-check me-1"></i>{{ freelancer_stats.available }} доступно
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Второй ряд графиков и аналитики -->
+    <div class="row g-4 mb-4">
+        <!-- График платежей -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-line me-2 text-primary"></i>
+                            Динамика платежей
+                        </h5>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-secondary active">6 мес</button>
+                            <button type="button" class="btn btn-outline-secondary">1 год</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="paymentsChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Статистика по проектам -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-pie me-2 text-success"></i>
+                        Проекты по статусам
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="projectsPieChart" height="250"></canvas>
+                    <div class="mt-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span><span class="badge bg-primary me-2">&nbsp;</span> Новые</span>
+                            <span class="fw-bold">{{ projects_by_status.new }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span><span class="badge bg-warning me-2">&nbsp;</span> В работе</span>
+                            <span class="fw-bold">{{ projects_by_status.in_progress }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span><span class="badge bg-success me-2">&nbsp;</span> Завершены</span>
+                            <span class="fw-bold">{{ projects_by_status.completed }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span><span class="badge bg-danger me-2">&nbsp;</span> На паузе</span>
+                            <span class="fw-bold">{{ projects_by_status.on_hold }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Третий ряд: активные проекты и активности -->
+    <div class="row g-4">
+        <!-- Таблица последних проектов -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-rocket me-2 text-danger"></i>
+                            Последние проекты
+                        </h5>
+                        <a href="{% url 'projects:list' %}" class="btn btn-link btn-sm">
+                            Все проекты <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Проект</th>
+                                    <th>Клиент</th>
+                                    <th>Статус</th>
+                                    <th>Прогресс</th>
+                                    <th>Дедлайн</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for project in recent_projects %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'projects:detail' project.pk %}" class="text-decoration-none fw-bold">
+                                            {{ project.project_name|truncatechars:30 }}
+                                        </a>
+                                    </td>
+                                    <td>{{ project.client.company_name|truncatechars:20 }}</td>
+                                    <td>
+                                        {% if project.status == 'new' %}
+                                        <span class="status-badge status-new">Новый</span>
+                                        {% elif project.status == 'in_progress' %}
+                                        <span class="status-badge status-progress">В работе</span>
+                                        {% elif project.status == 'completed' %}
+                                        <span class="status-badge status-completed">Завершен</span>
+                                        {% else %}
+                                        <span class="status-badge status-hold">На паузе</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="width: 150px;">
+                                        {% if project.tasks_count > 0 %}
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress flex-grow-1" style="height: 6px;">
+                                                <div class="progress-bar bg-success"
+                                                     style="width: {% widthratio project.completed_tasks project.tasks_count 100 %}%"></div>
+                                            </div>
+                                            <span class="ms-2 small">{{ project.completed_tasks }}/{{ project.tasks_count }}</span>
+                                        </div>
+                                        {% else %}
+                                        <span class="text-muted small">Нет задач</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if project.deadline %}
+                                        {% if project.deadline < now.date %}
+                                        <span class="text-danger"><i class="fas fa-exclamation-circle me-1"></i>{{ project.deadline|date:"d.m.Y" }}</span>
+                                        {% else %}
+                                        {{ project.deadline|date:"d.m.Y" }}
+                                        {% endif %}
+                                        {% else %}
+                                        <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'projects:detail' project.pk %}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-4 text-muted">
+                                        <i class="fas fa-inbox fa-3x mb-3"></i>
+                                        <p>Нет проектов</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Лента активностей -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-bell me-2 text-warning"></i>
+                        Последние активности
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for activity in recent_activities %}
+                        <div class="list-group-item border-0 py-3 activity-item">
+                            <div class="d-flex">
+                                <div class="flex-shrink-0">
+                                    <div class="activity-icon bg-{{ activity.color }} bg-opacity-10">
+                                        <i class="fas {{ activity.icon }} text-{{ activity.color }}"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1 ms-3">
+                                    <p class="mb-1">{{ activity.text }}</p>
+                                    <small class="text-muted">
+                                        <i class="far fa-clock me-1"></i>{{ activity.time|timesince }} назад
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="text-center py-4 text-muted">
+                            <i class="fas fa-inbox fa-3x mb-3"></i>
+                            <p>Нет активностей</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // График платежей
+    const paymentsCtx = document.getElementById('paymentsChart').getContext('2d');
+    new Chart(paymentsCtx, {
+        type: 'line',
+        data: {
+            labels: {{ payment_chart_data.labels|safe }},
+            datasets: [{
+                label: 'Платежи (₽)',
+                data: {{ payment_chart_data.data|safe }},
+                borderColor: 'rgb(75, 192, 192)',
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return value + ' ₽';
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Круговая диаграмма проектов
+    const projectsCtx = document.getElementById('projectsPieChart').getContext('2d');
+    new Chart(projectsCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Новые', 'В работе', 'Завершены', 'На паузе'],
+            datasets: [{
+                data: [
+                    {{ projects_by_status.new }},
+                    {{ projects_by_status.in_progress }},
+                    {{ projects_by_status.completed }},
+                    {{ projects_by_status.on_hold }}
+                ],
+                backgroundColor: [
+                    'rgb(54, 162, 235)',
+                    'rgb(255, 159, 64)',
+                    'rgb(75, 192, 192)',
+                    'rgb(255, 99, 132)'
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            cutout: '70%'
+        }
+    });
+});
+</script>
+{% endblock %}

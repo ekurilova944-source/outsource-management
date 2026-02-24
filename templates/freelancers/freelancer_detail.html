@@ -1,0 +1,462 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ freelancer.get_full_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 40px 0;
+        margin-bottom: 30px;
+        border-radius: 0 0 20px 20px;
+    }
+
+    .profile-avatar {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        border: 5px solid white;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        object-fit: cover;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        text-align: center;
+    }
+
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-card .label {
+            color: #6c757d;
+            font-size: 14px;
+        }
+
+    .nav-tabs .nav-link {
+        color: #495057;
+        font-weight: 500;
+    }
+
+        .nav-tabs .nav-link.active {
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+
+    .tab-content {
+        background: white;
+        padding: 25px;
+        border-radius: 0 0 10px 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .rating-stars {
+        color: #ffc107;
+        font-size: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Шапка профиля -->
+<div class="profile-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-2 text-center">
+                {% if freelancer.avatar %}
+                <img src="{{ freelancer.avatar.url }}" alt="{{ freelancer.get_full_name }}" class="profile-avatar">
+                {% else %}
+                <div class="profile-avatar bg-white d-flex align-items-center justify-content-center mx-auto" style="font-size: 48px; color: #667eea;">
+                    {{ freelancer.first_name|first }}{{ freelancer.last_name|first }}
+                </div>
+                {% endif %}
+            </div>
+            <div class="col-md-6">
+                <h1 class="display-5 mb-2">{{ freelancer.get_full_name }}</h1>
+                <div class="mb-3">
+                    {% for spec in freelancer.specializations.all %}
+                    <span class="badge bg-white text-primary me-2">{{ spec.name }}</span>
+                    {% endfor %}
+                </div>
+                <div class="d-flex gap-3">
+                    <span><i class="fas fa-envelope me-2"></i>{{ freelancer.email }}</span>
+                    <span><i class="fas fa-phone me-2"></i>{{ freelancer.phone|default:"—" }}</span>
+                    <span class="badge bg-{% if freelancer.status == 'active' %}success{% elif freelancer.status == 'busy' %}warning{% else %}secondary{% endif %} p-2">
+                        {{ freelancer.get_status_display }}
+                    </span>
+                </div>
+            </div>
+            <div class="col-md-4 text-end">
+                <h3 class="mb-2">{{ freelancer.hourly_rate }} ₽<small class="fs-6">/час</small></h3>
+                <div class="rating-stars mb-2">
+                    {% for i in "12345" %}
+                    {% if forloop.counter <= stats.avg_rating %}
+                    <i class="fas fa-star"></i>
+                    {% else %}
+                    <i class="far fa-star"></i>
+                    {% endif %}
+                    {% endfor %}
+                    <span class="ms-2">({{ freelancer.reviews.count }} отзывов)</span>
+                </div>
+                {% if user.role == 'chief_project_manager' %}
+                <div class="btn-group">
+                    <a href="{% url 'freelancers:update' freelancer.pk %}" class="btn btn-light">
+                        <i class="fas fa-edit me-2"></i>Редактировать
+                    </a>
+                    <button type="button" class="btn btn-light dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown">
+                        <span class="visually-hidden">Toggle Dropdown</span>
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="dropdown-item text-danger" href="#" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                                <i class="fas fa-trash me-2"></i>Деактивировать
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <!-- Статистика -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="value">{{ stats.total_hours }}</div>
+                <div class="label">Всего часов</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="value">{{ stats.total_earned|floatformat:0 }} ₽</div>
+                <div class="label">Всего заработано</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="value">{{ stats.completed_tasks }}</div>
+                <div class="label">Выполнено задач</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="value">{{ current_workload }}</div>
+                <div class="label">Текущая загрузка (часов)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Навигация по вкладкам -->
+    <ul class="nav nav-tabs" id="profileTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="info-tab" data-bs-toggle="tab" data-bs-target="#info" type="button" role="tab">
+                <i class="fas fa-info-circle me-2"></i>О себе
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tasks-tab" data-bs-toggle="tab" data-bs-target="#tasks" type="button" role="tab">
+                <i class="fas fa-tasks me-2"></i>Задачи ({{ task_assignments|length }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="time-tab" data-bs-toggle="tab" data-bs-target="#time" type="button" role="tab">
+                <i class="fas fa-clock me-2"></i>Учет времени
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="payments-tab" data-bs-toggle="tab" data-bs-target="#payments" type="button" role="tab">
+                <i class="fas fa-credit-card me-2"></i>Платежи
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="portfolio-tab" data-bs-toggle="tab" data-bs-target="#portfolio" type="button" role="tab">
+                <i class="fas fa-briefcase me-2"></i>Портфолио
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="reviews-tab" data-bs-toggle="tab" data-bs-target="#reviews" type="button" role="tab">
+                <i class="fas fa-star me-2"></i>Отзывы
+            </button>
+        </li>
+    </ul>
+
+    <!-- Содержимое вкладок -->
+    <div class="tab-content" id="profileTabsContent">
+        <!-- Вкладка "О себе" -->
+        <div class="tab-pane fade show active" id="info" role="tabpanel">
+            <div class="row">
+                <div class="col-md-8">
+                    <h5 class="mb-3">О себе</h5>
+                    <p>{{ freelancer.bio|default:"Нет информации" }}</p>
+
+                    <h5 class="mb-3 mt-4">Навыки</h5>
+                    <div>
+                        {% if freelancer.skills %}
+                        {% for skill in freelancer.skills.split %}
+                        <span class="badge bg-light text-dark p-2 me-2 mb-2">{{ skill }}</span>
+                        {% endfor %}
+                        {% else %}
+                        <p class="text-muted">Навыки не указаны</p>
+                        {% endif %}
+                    </div>
+
+                    <h5 class="mb-3 mt-4">Опыт работы</h5>
+                    <p>{{ freelancer.experience_years }} лет</p>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6 class="card-title">Контактная информация</h6>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><i class="fas fa-envelope me-2 text-muted"></i>{{ freelancer.email }}</li>
+                                <li class="mb-2"><i class="fas fa-phone me-2 text-muted"></i>{{ freelancer.phone|default:"—" }}</li>
+                                {% if freelancer.portfolio_url %}
+                                <li class="mb-2"><i class="fas fa-link me-2 text-muted"></i><a href="{{ freelancer.portfolio_url }}" target="_blank">Портфолио</a></li>
+                                {% endif %}
+                                {% if freelancer.github_url %}
+                                <li class="mb-2"><i class="fab fa-github me-2 text-muted"></i><a href="{{ freelancer.github_url }}" target="_blank">GitHub</a></li>
+                                {% endif %}
+                                {% if freelancer.linkedin_url %}
+                                <li class="mb-2"><i class="fab fa-linkedin me-2 text-muted"></i><a href="{{ freelancer.linkedin_url }}" target="_blank">LinkedIn</a></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Вкладка "Задачи" -->
+        <div class="tab-pane fade" id="tasks" role="tabpanel">
+            <h5 class="mb-3">Последние задачи</h5>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Задача</th>
+                            <th>Проект</th>
+                            <th>Статус</th>
+                            <th>Назначена</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for assignment in task_assignments %}
+                        <tr>
+                            <td>{{ assignment.task.title }}</td>
+                            <td>{{ assignment.task.project.project_name }}</td>
+                            <td>
+                                <span class="badge bg-{% if assignment.task.status == 'todo' %}secondary{% elif assignment.task.status == 'in_progress' %}primary{% elif assignment.task.status == 'review' %}warning{% else %}success{% endif %}">
+                                    {{ assignment.task.get_status_display }}
+                                </span>
+                            </td>
+                            <td>{{ assignment.assigned_at|date:"d.m.Y" }}</td>
+                            <td>
+                                <a href="{% url 'tasks:detail' assignment.task.pk %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4">Нет назначенных задач</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Вкладка "Учет времени" -->
+        <div class="tab-pane fade" id="time" role="tabpanel">
+            <h5 class="mb-3">Последние записи времени</h5>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Проект</th>
+                            <th>Задача</th>
+                            <th>Часы</th>
+                            <th>Описание</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in time_entries %}
+                        <tr>
+                            <td>{{ entry.work_date|date:"d.m.Y" }}</td>
+                            <td>{{ entry.task.project.project_name }}</td>
+                            <td>{{ entry.task.title }}</td>
+                            <td>{{ entry.hours_worked }}</td>
+                            <td>{{ entry.description|truncatechars:50 }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4">Нет записей времени</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Вкладка "Платежи" -->
+        <div class="tab-pane fade" id="payments" role="tabpanel">
+            <h5 class="mb-3">Платежи</h5>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Проект</th>
+                            <th>Сумма</th>
+                            <th>Статус</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in payments %}
+                        <tr>
+                            <td>{{ payment.payment_date|date:"d.m.Y" }}</td>
+                            <td>{{ payment.project.project_name }}</td>
+                            <td>{{ payment.amount }} ₽</td>
+                            <td>
+                                <span class="badge bg-{% if payment.status == 'completed' %}success{% else %}warning{% endif %}">
+                                    {{ payment.get_status_display }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4">Нет платежей</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Вкладка "Портфолио" -->
+        <div class="tab-pane fade" id="portfolio" role="tabpanel">
+            <div class="row">
+                {% for item in freelancer.portfolio_items.all %}
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <img src="{{ item.image.url }}" class="card-img-top" alt="{{ item.title }}">
+                        <div class="card-body">
+                            <h6 class="card-title">{{ item.title }}</h6>
+                            <p class="card-text small">{{ item.description|truncatechars:100 }}</p>
+                            {% if item.url %}
+                            <a href="{{ item.url }}" target="_blank" class="btn btn-sm btn-outline-primary">Посмотреть</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12 text-center py-4">
+                    <p class="text-muted">Портфолио пусто</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Вкладка "Отзывы" -->
+        <div class="tab-pane fade" id="reviews" role="tabpanel">
+            {% if review_form and user.role == 'chief_project_manager' %}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Добавить отзыв</h5>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="add_review" value="1">
+                        <div class="mb-3">
+                            <label class="form-label">Оценка</label>
+                            {{ review_form.rating }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Комментарий</label>
+                            {{ review_form.comment }}
+                        </div>
+                        <button type="submit" class="btn btn-primary">Отправить</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+
+            {% for review in freelancer.reviews.all %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <span class="rating-stars">
+                                {% for i in "12345" %}
+                                {% if forloop.counter <= review.rating %}
+                                <i class="fas fa-star"></i>
+                                {% else %}
+                                <i class="far fa-star"></i>
+                                {% endif %}
+                                {% endfor %}
+                            </span>
+                            <span class="ms-2">{{ review.created_by.get_full_name|default:"Пользователь" }}</span>
+                        </div>
+                        <small class="text-muted">{{ review.created_at|date:"d.m.Y" }}</small>
+                    </div>
+                    <p class="mt-2 mb-0">{{ review.comment }}</p>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-muted text-center py-4">Пока нет отзывов</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно подтверждения удаления -->
+{% if user.role == 'chief_project_manager' %}
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Подтверждение деактивации</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы уверены, что хотите деактивировать фрилансера <strong>{{ freelancer.get_full_name }}</strong>?</p>
+                <p class="text-muted small">Он не сможет получать новые задачи, но все исторические данные сохранятся.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <form method="post" action="{% url 'freelancers:delete' freelancer.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Деактивировать</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Инициализация графика статистики (опционально)
+    document.addEventListener('DOMContentLoaded', function() {
+        fetch(`/freelancers/api/{{ freelancer.pk }}/stats/`)
+            .then(response => response.json())
+            .then(data => {
+                // Здесь можно добавить график с Chart.js
+                console.log(data);
+            });
+    });
+</script>
+{% endblock %}

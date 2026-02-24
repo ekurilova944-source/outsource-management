@@ -1,0 +1,316 @@
+﻿<!-- apps/payments/templates/payments/accountant_dashboard.html -->
+{% extends 'base.html' %}
+
+{% block title %}Финансовый дашборд | Бухгалтер{% endblock %}
+
+{% block extra_css %}
+<style>
+    .metric-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 10px;
+        padding: 20px;
+        color: white;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        transition: transform 0.2s;
+    }
+    .metric-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+    .metric-card.success {
+        background: linear-gradient(135deg, #48c6ef 0%, #6f86d6 100%);
+    }
+    .metric-card.warning {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+    .metric-icon {
+        font-size: 2.5em;
+        opacity: 0.5;
+    }
+    .metric-value {
+        font-size: 2em;
+        font-weight: bold;
+    }
+    .metric-label {
+        font-size: 0.9em;
+        opacity: 0.9;
+    }
+    .chart-container {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+    .recent-payment-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        border-bottom: 1px solid #e9ecef;
+    }
+    .recent-payment-item:last-child {
+        border-bottom: none;
+    }
+    .overdue-badge {
+        background-color: #dc3545;
+        color: white;
+        padding: 3px 8px;
+        border-radius: 20px;
+        font-size: 0.8em;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Заголовок -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3">
+            <i class="fas fa-chart-pie me-2"></i>Финансовый дашборд
+        </h1>
+        <div>
+            <a href="{% url 'payments:list' %}" class="btn btn-outline-primary me-2">
+                <i class="fas fa-list me-2"></i>Все платежи
+            </a>
+            <a href="{% url 'payments:create' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Новый платеж
+            </a>
+        </div>
+    </div>
+
+    <!-- Метрики за текущий месяц -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="metric-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="metric-value">{{ total_received|floatformat:0 }} ₽</div>
+                        <div class="metric-label">Получено в этом месяце</div>
+                    </div>
+                    <div class="metric-icon">
+                        <i class="fas fa-arrow-down"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="metric-card warning">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="metric-value">{{ total_pending|floatformat:0 }} ₽</div>
+                        <div class="metric-label">Ожидает оплаты</div>
+                    </div>
+                    <div class="metric-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="metric-card success">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="metric-value">{{ payments_count }}</div>
+                        <div class="metric-label">Операций в этом месяце</div>
+                    </div>
+                    <div class="metric-icon">
+                        <i class="fas fa-credit-card"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- График платежей -->
+        <div class="col-md-8">
+            <div class="chart-container">
+                <h5 class="mb-3">Динамика платежей за последние 6 месяцев</h5>
+                <canvas id="paymentsChart" style="height: 300px;"></canvas>
+            </div>
+        </div>
+
+        <!-- Статусы платежей -->
+        <div class="col-md-4">
+            <div class="chart-container">
+                <h5 class="mb-3">Статусы платежей</h5>
+                <canvas id="statusChart" style="height: 250px;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <!-- Последние платежи -->
+        <div class="col-md-6">
+            <div class="chart-container">
+                <h5 class="mb-3">Последние платежи</h5>
+                <div class="list-group">
+                    {% for payment in recent_payments %}
+                    <div class="recent-payment-item">
+                        <div>
+                            <strong>{{ payment.project.project_name }}</strong><br>
+                            <small class="text-muted">{{ payment.payment_date|date:"d.m.Y" }}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="fw-bold">{{ payment.amount|floatformat:2 }} ₽</span><br>
+                            <span class="status-badge status-{{ payment.status }}">{{ payment.get_status_display }}</span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center py-3">Нет платежей</p>
+                    {% endfor %}
+                </div>
+                <div class="text-center mt-3">
+                    <a href="{% url 'payments:list' %}" class="btn btn-sm btn-outline-primary">
+                        Все платежи
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Топ проектов -->
+        <div class="col-md-6">
+            <div class="chart-container">
+                <h5 class="mb-3">Топ проектов по платежам</h5>
+                <div class="list-group">
+                    {% for project in top_projects %}
+                    <div class="recent-payment-item">
+                        <div>
+                            <strong>{{ project.project_name }}</strong><br>
+                            <small class="text-muted">{{ project.client.company_name }}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="fw-bold text-success">{{ project.total_paid|floatformat:2 }} ₽</span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center py-3">Нет данных</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Просроченные платежи -->
+    {% if overdue_payments %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="chart-container">
+                <h5 class="mb-3 text-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Просроченные платежи
+                </h5>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Проект</th>
+                                <th>Сумма</th>
+                                <th>Дата платежа</th>
+                                <th>Просрочено дней</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in overdue_payments %}
+                            <tr>
+                                <td>{{ payment.project.project_name }}</td>
+                                <td class="fw-bold">{{ payment.amount|floatformat:2 }} ₽</td>
+                                <td>{{ payment.payment_date|date:"d.m.Y" }}</td>
+                                <td>
+                                    <span class="overdue-badge">
+                                        {{ today|timeuntil:payment.payment_date }} просрочки
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'payments:edit' payment.id %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // График платежей по месяцам
+    const paymentsCtx = document.getElementById('paymentsChart').getContext('2d');
+    new Chart(paymentsCtx, {
+        type: 'line',
+        data: {
+            labels: {{ monthly_labels|safe }},
+            datasets: [{
+                label: 'Поступления (₽)',
+                data: {{ monthly_data|safe }},
+                borderColor: 'rgb(75, 192, 192)',
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                tension: 0.1,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return value.toLocaleString() + ' ₽';
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Круговая диаграмма статусов
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+    const statusData = {% autoescape off %}{% for stat in status_stats %}{{ stat.total }};{% endfor %}{% endautoescape %};
+    
+    new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: [{% for stat in status_stats %}'{{ stat.get_status_display }}',{% endfor %}],
+            datasets: [{
+                data: [{% for stat in status_stats %}{{ stat.total }},{% endfor %}],
+                backgroundColor: [
+                    'rgba(255, 206, 86, 0.8)',
+                    'rgba(75, 192, 192, 0.8)',
+                    'rgba(255, 99, 132, 0.8)',
+                    'rgba(153, 102, 255, 0.8)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.label || '';
+                            let value = context.raw || 0;
+                            return `${label}: ${value.toLocaleString()} ₽`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

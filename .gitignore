@@ -1,0 +1,45 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+static/
+!static/.keep
+
+# VS Code
+.vscode/
+.history/
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.bak
+
+# Secret files
+.env
+*.env
+secrets.json
+
+# Project specific
+/design_mockups/  # если не хотите хранить макеты в репозитории

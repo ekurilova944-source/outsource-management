@@ -1,0 +1,22 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Список пользователей</title>
+</head>
+<body>
+    <h1>Список пользователей</h1>
+    <ul>
+        {% for user_obj in users %}
+        <li>
+            {{ user_obj.username }} - {{ user_obj.email }}
+            <a href="{% url 'accounts:user_detail' user_obj.pk %}">Просмотр</a>
+            <a href="{% url 'accounts:user_edit' user_obj.pk %}">Редактировать</a>
+        </li>
+        {% empty %}
+        <li>Нет пользователей</li>
+        {% endfor %}
+    </ul>
+    <a href="{% url 'accounts:register' %}">Создать пользователя</a>
+    <a href="{% url 'core:home' %}">На главную</a>
+</body>
+</html>

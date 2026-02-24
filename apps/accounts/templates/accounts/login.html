@@ -1,0 +1,383 @@
+﻿<!-- apps/accounts/templates/accounts/login.html -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход в систему | Outsource Management</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+            .login-header h2 {
+                color: #333;
+                font-weight: 600;
+                margin-bottom: 10px;
+            }
+
+            .login-header p {
+                color: #666;
+                font-size: 0.9em;
+            }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+            .form-group label {
+                display: block;
+                margin-bottom: 8px;
+                color: #555;
+                font-weight: 500;
+            }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s;
+            box-sizing: border-box;
+        }
+
+            .form-control:focus {
+                border-color: #667eea;
+                outline: none;
+                box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            }
+
+        .btn-login {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 14px 20px;
+            color: white;
+            font-weight: 600;
+            font-size: 1.1em;
+            width: 100%;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+        }
+
+            .btn-login:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+            }
+
+            .btn-login:active {
+                transform: translateY(0);
+            }
+
+        .alert {
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 0.95em;
+        }
+
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .test-accounts {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+            .test-accounts h5 {
+                color: #666;
+                font-size: 1em;
+                margin-bottom: 15px;
+                text-align: center;
+            }
+
+        .account-badge {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+            .account-badge:hover {
+                background: #e9ecef;
+                border-color: #667eea;
+                transform: translateX(5px);
+            }
+
+            .account-badge .role {
+                font-weight: 600;
+                color: #667eea;
+                margin-bottom: 5px;
+            }
+
+            .account-badge .credentials {
+                color: #666;
+                font-size: 0.85em;
+                font-family: monospace;
+            }
+
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #999;
+            font-size: 0.8em;
+        }
+
+        .input-icon {
+            position: relative;
+        }
+
+            .input-icon i {
+                position: absolute;
+                left: 15px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #999;
+            }
+
+            .input-icon input {
+                padding-left: 45px;
+            }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="login-header">
+            <i class="fas fa-project-diagram fa-3x" style="color: #667eea; margin-bottom: 15px;"></i>
+            <h2>Outsource Management</h2>
+            <p>Войдите в систему управления проектами</p>
+        </div>
+
+        {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}error{% else %}{{ message.tags }}{% endif %}">
+            <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %} me-2"></i>
+            {{ message }}
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        <form method="post" action="{% url 'accounts:login' %}">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="username">
+                    <i class="fas fa-user me-2"></i>Имя пользователя
+                </label>
+                <div class="input-icon">
+                    <i class="fas fa-user"></i>
+                    <input type="text" class="form-control" id="username" name="username"
+                           placeholder="Введите имя пользователя" required autofocus>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">
+                    <i class="fas fa-lock me-2"></i>Пароль
+                </label>
+                <div class="input-icon">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" class="form-control" id="password" name="password"
+                           placeholder="Введите пароль" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-login">
+                <i class="fas fa-sign-in-alt me-2"></i>Войти
+            </button>
+        </form>
+
+         Тестовые аккаунты для быстрого входа 
+        <div class="test-accounts">
+            <h5>
+                <i class="fas fa-flask me-2"></i>
+                Тестовые аккаунты (нажмите для автозаполнения)
+            </h5>
+
+            <div class="account-badge" onclick="fillCredentials('accountant', 'testpass123')">
+                <div class="role">
+                    <i class="fas fa-calculator me-2"></i>Бухгалтер
+                </div>
+                <div class="credentials">
+                    <i class="fas fa-user me-1"></i>accountant
+                    <i class="fas fa-key ms-2 me-1"></i>testpass123
+                </div>
+            </div>
+
+            <div class="account-badge" onclick="fillCredentials('manager', 'testpass123')">
+                <div class="role">
+                    <i class="fas fa-user-tie me-2"></i>Менеджер проектов
+                </div>
+                <div class="credentials">
+                    <i class="fas fa-user me-1"></i>manager
+                    <i class="fas fa-key ms-2 me-1"></i>testpass123
+                </div>
+            </div>
+
+            <div class="account-badge" onclick="fillCredentials('ivan_developer', 'testpass123')">
+                <div class="role">
+                    <i class="fas fa-laptop-code me-2"></i>Фрилансер (разработчик)
+                </div>
+                <div class="credentials">
+                    <i class="fas fa-user me-1"></i>ivan_developer
+                    <i class="fas fa-key ms-2 me-1"></i>testpass123
+                </div>
+            </div>
+
+            <div class="account-badge" onclick="fillCredentials('maria_designer', 'testpass123')">
+                <div class="role">
+                    <i class="fas fa-paint-brush me-2"></i>Фрилансер (дизайнер)
+                </div>
+                <div class="credentials">
+                    <i class="fas fa-user me-1"></i>maria_designer
+                    <i class="fas fa-key ms-2 me-1"></i>testpass123
+                </div>
+            </div>
+
+            <div class="account-badge" onclick="fillCredentials('alex_tester', 'testpass123')">
+                <div class="role">
+                    <i class="fas fa-vial me-2"></i>Фрилансер (тестировщик)
+                </div>
+                <div class="credentials">
+                    <i class="fas fa-user me-1"></i>alex_tester
+                    <i class="fas fa-key ms-2 me-1"></i>testpass123
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <i class="fas fa-copyright me-1"></i>2024 Outsource Management System
+        </div>
+    </div>
+
+    <script>
+        // Функция для автоматического заполнения учетных данных
+        function fillCredentials(username, password) {
+            document.getElementById('username').value = username;
+            document.getElementById('password').value = password;
+
+            // Подсветка полей
+            document.getElementById('username').style.backgroundColor = '#e8f0fe';
+            document.getElementById('password').style.backgroundColor = '#e8f0fe';
+
+            // Анимация успешного заполнения
+            const fields = document.querySelectorAll('.form-control');
+            fields.forEach(field => {
+                field.style.transition = 'background-color 0.3s';
+                setTimeout(() => {
+                    field.style.backgroundColor = '';
+                }, 500);
+            });
+
+            // Показываем сообщение
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background: #28a745;
+                    color: white;
+                    padding: 12px 20px;
+                    border-radius: 8px;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                    z-index: 1000;
+                    animation: slideInRight 0.3s ease;
+                `;
+            toast.innerHTML = '<i class="fas fa-check-circle me-2"></i>Данные заполнены! Нажмите "Войти"';
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.animation = 'slideOutRight 0.3s ease';
+                setTimeout(() => {
+                    document.body.removeChild(toast);
+                }, 300);
+            }, 3000);
+        }
+
+        // Добавляем стили для анимации
+        const style = document.createElement('style');
+        style.textContent = `
+                @keyframes slideInRight {
+                    from {
+                        transform: translateX(100%);
+                        opacity: 0;
+                    }
+                    to {
+                        transform: translateX(0);
+                        opacity: 1;
+                    }
+                }
+
+                @keyframes slideOutRight {
+                    from {
+                        transform: translateX(0);
+                        opacity: 1;
+                    }
+                    to {
+                        transform: translateX(100%);
+                        opacity: 0;
+                    }
+                }
+            `;
+        document.head.appendChild(style);
+    </script>
+
+     Bootstrap JS для работы алертов 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

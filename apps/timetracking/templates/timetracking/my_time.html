@@ -1,0 +1,294 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Мой учет времени{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        color: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+
+        .stat-card .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        .stat-card .stat-label {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+    .entry-status {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 5px;
+    }
+
+    .status-draft {
+        background-color: #6c757d;
+    }
+
+    .status-submitted {
+        background-color: #007bff;
+    }
+
+    .status-approved {
+        background-color: #28a745;
+    }
+
+    .status-rejected {
+        background-color: #dc3545;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Заголовок и кнопки -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3">
+            <i class="fas fa-clock me-2"></i>Мой учет времени
+        </h1>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#timeEntryModal">
+            <i class="fas fa-plus me-2"></i>Добавить запись
+        </button>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-value">{{ today_hours }} ч</div>
+                <div class="stat-label">Сегодня</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-value">{{ week_hours }} ч</div>
+                <div class="stat-label">За 7 дней</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-value">{{ month_hours }} ч</div>
+                <div class="stat-label">За 30 дней</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Фильтры -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    {{ filter_form.date_from.label_tag }}
+                    {{ filter_form.date_from }}
+                </div>
+                <div class="col-md-3">
+                    {{ filter_form.date_to.label_tag }}
+                    {{ filter_form.date_to }}
+                </div>
+                <div class="col-md-3">
+                    {{ filter_form.status.label_tag }}
+                    {{ filter_form.status }}
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="fas fa-filter me-2"></i>Применить
+                    </button>
+                    <a href="{% url 'timetracking:my_time' %}" class="btn btn-secondary">
+                        <i class="fas fa-times me-2"></i>Сбросить
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Список записей -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Проект</th>
+                            <th>Задача</th>
+                            <th>Часов</th>
+                            <th>Стоимость</th>
+                            <th>Статус</th>
+                            <th>Описание</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in entries %}
+                        <tr>
+                            <td>{{ entry.work_date|date:"d.m.Y" }}</td>
+                            <td>{{ entry.task.project.project_name }}</td>
+                            <td>{{ entry.task.task_name }}</td>
+                            <td><strong>{{ entry.hours_worked }} ч</strong></td>
+                            <td>{{ entry.get_cost|floatformat:0 }} ₽</td>
+                            <td>
+                                <span class="entry-status status-{{ entry.status }}"></span>
+                                {{ entry.get_status_display }}
+                            </td>
+                            <td>
+                                <span data-bs-toggle="tooltip" title="{{ entry.description }}">
+                                    {{ entry.description|truncatechars:30 }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if entry.status == 'draft' or entry.status == 'rejected' %}
+                                <button type="button" class="btn btn-sm btn-outline-primary edit-btn"
+                                        data-entry-id="{{ entry.pk }}"
+                                        data-bs-toggle="modal" data-bs-target="#timeEntryModal">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger delete-btn"
+                                        data-entry-id="{{ entry.pk }}"
+                                        data-bs-toggle="modal" data-bs-target="#deleteModal">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-4">
+                                <i class="fas fa-clock fa-3x text-muted mb-3"></i>
+                                <p class="text-muted">У вас пока нет записей времени</p>
+                                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#timeEntryModal">
+                                    <i class="fas fa-plus me-2"></i>Добавить первую запись
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Пагинация -->
+            {% if is_paginated %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET %}&{{ request.GET.urlencode }}{% endif %}">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% if request.GET %}&{{ request.GET.urlencode }}{% endif %}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET %}&{{ request.GET.urlencode }}{% endif %}">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для добавления/редактирования времени -->
+{% include 'timetracking/includes/time_entry_modal.html' %}
+
+<!-- Модальное окно для подтверждения удаления -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Подтверждение удаления</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы уверены, что хотите удалить эту запись времени?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <form id="deleteForm" method="post" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Удалить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function () {
+        // Инициализация tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl)
+        });
+
+        // Редактирование записи
+        $('.edit-btn').click(function () {
+            var entryId = $(this).data('entry-id');
+
+            // Загружаем данные записи
+            $.get('/timetracking/entry/' + entryId + '/get/', function (data) {
+                if (data.success) {
+                    $('#id_task').val(data.entry.task_id);
+                    $('#id_work_date').val(data.entry.work_date);
+                    $('#id_hours_worked').val(data.entry.hours_worked);
+                    $('#id_description').val(data.entry.description);
+                    $('#id_status').val(data.entry.status);
+
+                    // Меняем action формы для редактирования
+                    $('#timeEntryForm').attr('action', '/timetracking/entry/' + entryId + '/edit/');
+                    $('#timeEntryModal .modal-title').text('Редактировать запись времени');
+
+                    $('#selected-task-name').text('Задача: ' + data.entry.task_name);
+                }
+            });
+        });
+
+        // Удаление записи
+        $('.delete-btn').click(function () {
+            var entryId = $(this).data('entry-id');
+            $('#deleteForm').attr('action', '/timetracking/entry/' + entryId + '/delete/');
+        });
+
+        // Сброс формы при открытии для создания новой записи
+        $('#timeEntryModal').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget);
+            if (!button.hasClass('edit-btn')) {
+                $('#timeEntryForm')[0].reset();
+                $('#timeEntryForm').attr('action', '/timetracking/entry/add/');
+                $('#timeEntryModal .modal-title').text('Добавить запись времени');
+
+                // Если кликнули с задачи, задача уже установлена
+                if (!button.hasClass('add-time-btn')) {
+                    $('#selected-task-name').text('');
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

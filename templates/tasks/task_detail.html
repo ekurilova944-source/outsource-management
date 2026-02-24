@@ -1,0 +1,19 @@
+﻿{% extends 'base.html' %}
+
+{% block title %}{{ task.task_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>{{ task.task_name }}</h1>
+    <a href="{% url 'tasks:update' task.pk %}" class="btn btn-primary">Редактировать</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <p><strong>Проект:</strong> {{ task.project.project_name }}</p>
+        <p><strong>Описание:</strong> {{ task.description|default:"Нет описания" }}</p>
+        <p><strong>Статус:</strong> {{ task.get_status_display }}</p>
+        <p><strong>Дедлайн:</strong> {{ task.deadline }}</p>
+    </div>
+</div>
+{% endblock %}

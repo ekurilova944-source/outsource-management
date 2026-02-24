@@ -1,0 +1,77 @@
+﻿<!-- apps/accounts/templates/accounts/profile.html -->
+{% extends 'base.html' %}
+
+{% block title %}Профиль пользователя{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-user-circle me-2"></i>Профиль пользователя
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 text-center mb-3">
+                            <i class="fas fa-user-circle fa-6x text-primary"></i>
+                            <h5 class="mt-3">{{ user.get_full_name|default:user.username }}</h5>
+                            <span class="badge bg-info">{{ user.get_role_display }}</span>
+                        </div>
+                        <div class="col-md-8">
+                            <table class="table">
+                                <tr>
+                                    <th>Имя пользователя:</th>
+                                    <td>{{ user.username }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Email:</th>
+                                    <td>{{ user.email|default:"не указан" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Имя:</th>
+                                    <td>{{ user.first_name|default:"не указано" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Фамилия:</th>
+                                    <td>{{ user.last_name|default:"не указана" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Роль:</th>
+                                    <td><span class="badge bg-success">{{ user.get_role_display }}</span></td>
+                                </tr>
+                                <tr>
+                                    <th>Последний вход:</th>
+                                    <td>{{ user.last_login|date:"d.m.Y H:i"|default:"никогда" }}</td>
+                                </tr>
+                            </table>
+
+                            <div class="mt-3">
+                                <a href="{% url 'accounts:logout' %}" class="btn btn-danger">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Выйти
+                                </a>
+
+                                {% if user.role == 'accountant' %}
+                                <a href="{% url 'payments:dashboard' %}" class="btn btn-primary">
+                                    <i class="fas fa-chart-pie me-2"></i>Перейти в дашборд
+                                </a>
+                                {% elif user.role == 'chief_project_manager' %}
+                                <a href="{% url 'dashboard:manager' %}" class="btn btn-primary">
+                                    <i class="fas fa-tachometer-alt me-2"></i>Перейти в дашборд
+                                </a>
+                                {% elif user.role == 'freelancer' %}
+                                <a href="{% url 'dashboard:freelancer' %}" class="btn btn-primary">
+                                    <i class="fas fa-tachometer-alt me-2"></i>Перейти в дашборд
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

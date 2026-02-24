@@ -1,0 +1,112 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Дашборд бухгалтера{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <h1 class="h3 mb-4">Финансовый дашборд</h1>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h6>Всего платежей</h6>
+                    <h2>{{ total_payments|floatformat:0 }} ₽</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h6>За месяц</h6>
+                    <h2>{{ monthly_payments|floatformat:0 }} ₽</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h6>Проектов</h6>
+                    <h2>{{ total_projects }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Статусы платежей -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Статусы платежей</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <h3 class="text-warning">{{ payments_by_status.pending }}</h3>
+                                <p>В ожидании</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <h3 class="text-success">{{ payments_by_status.paid }}</h3>
+                                <p>Оплачено</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <h3 class="text-danger">{{ payments_by_status.overdue }}</h3>
+                                <p>Просрочено</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Последние платежи</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Проект</th>
+                                <th>Фрилансер</th>
+                                <th>Сумма</th>
+                                <th>Статус</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in recent_payments %}
+                            <tr>
+                                <td>{{ payment.payment_date|date:"d.m.Y" }}</td>
+                                <td>{{ payment.project.project_name }}</td>
+                                <td>{{ payment.freelancer.user.get_full_name }}</td>
+                                <td>{{ payment.amount }} ₽</td>
+                                <td>
+                                    <span class="badge {% if payment.status == 'paid' %}bg-success{% else %}bg-warning{% endif %}">
+                                        {{ payment.get_status_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center">Нет платежей</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

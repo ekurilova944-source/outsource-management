@@ -1,0 +1,17 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Детали пользователя</title>
+</head>
+<body>
+    <h1>Детали пользователя</h1>
+    <p>Имя пользователя: {{ user_obj.username }}</p>
+    <p>Email: {{ user_obj.email }}</p>
+    <p>Имя: {{ user_obj.first_name }} {{ user_obj.last_name }}</p>
+    <p>Последний вход: {{ user_obj.last_login }}</p>
+    <p>Дата регистрации: {{ user_obj.date_joined }}</p>
+    <p>Администратор: {{ user_obj.is_staff|yesno:"Да,Нет" }}</p>
+    <a href="{% url 'accounts:user_edit' user_obj.pk %}">Редактировать</a>
+    <a href="{% url 'accounts:user_list' %}">Назад к списку</a>
+</body>
+</html>

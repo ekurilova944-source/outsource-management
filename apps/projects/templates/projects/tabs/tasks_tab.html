@@ -1,0 +1,81 @@
+﻿<div class="d-flex justify-content-between align-items-center mb-4">
+    <h5 class="fw-bold mb-0">Задачи проекта</h5>
+    <a href="{% url 'tasks:create' %}?project={{ project.pk }}" class="btn btn-primary btn-sm">
+        <i class="fas fa-plus me-2"></i>Создать задачу
+    </a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>Задача</th>
+                <th>Исполнители</th>
+                <th>Приоритет</th>
+                <th>Дедлайн</th>
+                <th>Статус</th>
+                <th>Прогресс</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for task in tasks %}
+            <tr>
+                <td>
+                    <a href="{% url 'tasks:detail' task.pk %}" class="text-decoration-none fw-semibold">
+                        {{ task.task_name }}
+                    </a>
+                </td>
+                <td>
+                    {% for freelancer in task.assigned_to.all %}
+                    <span class="badge bg-info">{{ freelancer.get_full_name }}</span>
+                    {% empty %}
+                    <span class="text-muted">не назначена</span>
+                    {% endfor %}
+                </td>
+                <td>
+                    <span class="badge {% if task.priority == 'urgent' %}bg-danger
+                                       {% elif task.priority == 'high' %}bg-warning
+                                       {% elif task.priority == 'medium' %}bg-info
+                                       {% else %}bg-secondary{% endif %}">
+                        {{ task.get_priority_display }}
+                    </span>
+                </td>
+                <td>
+                    {{ task.deadline|date:"d.m.Y" }}
+                    {% if task.is_overdue %}
+                    <span class="badge bg-danger ms-2">просрочено</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="badge {% if task.status == 'completed' %}bg-success
+                                       {% elif task.status == 'in_progress' %}bg-primary
+                                       {% elif task.status == 'review' %}bg-warning
+                                       {% else %}bg-secondary{% endif %}">
+                        {{ task.get_status_display }}
+                    </span>
+                </td>
+                <td style="width: 150px;">
+                    <div class="d-flex align-items-center">
+                        <div class="progress flex-grow-1" style="height: 6px;">
+                            <div class="progress-bar" style="width: {{ task.get_progress }}%"></div>
+                        </div>
+                        <span class="ms-2 small">{{ task.get_progress }}%</span>
+                    </div>
+                </td>
+                <td>
+                    <a href="{% url 'tasks:update' task.pk %}" class="btn btn-sm btn-outline-primary" title="Редактировать">
+                        <i class="fas fa-edit"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" class="text-center py-4">
+                    <p class="text-muted mb-0">В проекте пока нет задач</p>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

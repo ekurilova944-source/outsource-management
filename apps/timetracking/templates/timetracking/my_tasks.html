@@ -1,0 +1,156 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Мои задачи - Учет времени{% endblock %}
+
+{% block extra_css %}
+<style>
+    .task-card {
+        transition: transform 0.2s;
+        border-left: 4px solid transparent;
+    }
+
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+    .priority-high {
+        border-left-color: #dc3545;
+    }
+
+    .priority-medium {
+        border-left-color: #ffc107;
+    }
+
+    .priority-low {
+        border-left-color: #28a745;
+    }
+
+    .badge-priority {
+        font-size: 0.7rem;
+    }
+
+    .deadline-urgent {
+        color: #dc3545;
+        font-weight: bold;
+    }
+
+    .deadline-warning {
+        color: #ffc107;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3">
+            <i class="fas fa-tasks me-2"></i>Мои задачи
+        </h1>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#timeEntryModal">
+            <i class="fas fa-plus me-2"></i>Добавить время
+        </button>
+    </div>
+
+    {% if tasks %}
+    <div class="row">
+        {% for task in tasks %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card task-card priority-{{ task.priority }}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title mb-0">
+                            <a href="{% url 'tasks:detail' task.pk %}" class="text-decoration-none">
+                                {{ task.task_name }}
+                            </a>
+                        </h5>
+                        <span class="badge bg-{% if task.priority == 'urgent' %}danger{% elif task.priority == 'high' %}warning{% elif task.priority == 'medium' %}info{% else %}secondary{% endif %} badge-priority">
+                            {{ task.get_priority_display }}
+                        </span>
+                    </div>
+
+                    <p class="card-text small text-muted mb-2">
+                        <i class="fas fa-folder me-1"></i>{{ task.project.project_name }}
+                    </p>
+
+                    <p class="card-text small mb-3">
+                        {{ task.description|truncatechars:100 }}
+                    </p>
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <span class="badge bg-{% if task.status == 'todo' %}secondary{% elif task.status == 'in_progress' %}primary{% elif task.status == 'review' %}info{% else %}success{% endif %}">
+                                {{ task.get_status_display }}
+                            </span>
+                        </div>
+                        <div>
+                            <small class="{% if task.is_overdue %}deadline-urgent{% elif task.deadline < now|date:'Y-m-d'|add:'3 days' %}deadline-warning{% endif %}">
+                                <i class="fas fa-calendar-alt me-1"></i>
+                                {{ task.deadline|date:"d.m.Y" }}
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="progress mb-2" style="height: 6px;">
+                        <div class="progress-bar" role="progressbar" style="width: {{ task.get_progress }}%;"
+                             aria-valuenow="{{ task.get_progress }}" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+
+                    <div class="d-flex justify-content-between small">
+                        <span>Прогресс: {{ task.get_progress }}%</span>
+                        <span>
+                            <i class="fas fa-clock me-1"></i>
+                            {{ task.get_total_hours }} / {{ task.estimated_hours }} ч
+                        </span>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-grid">
+                        <button type="button" class="btn btn-outline-primary btn-sm add-time-btn"
+                                data-task-id="{{ task.pk }}"
+                                data-task-name="{{ task.task_name }}"
+                                data-bs-toggle="modal" data-bs-target="#timeEntryModal">
+                            <i class="fas fa-plus-circle me-1"></i>Добавить время
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle me-2"></i>
+        У вас пока нет активных задач. Обратитесь к менеджеру для назначения задач.
+    </div>
+    {% endif %}
+</div>
+
+<!-- Модальное окно для добавления времени -->
+{% include 'timetracking/includes/time_entry_modal.html' %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // При клике на кнопку добавления времени в задаче
+    $('.add-time-btn').click(function() {
+        var taskId = $(this).data('task-id');
+        var taskName = $(this).data('task-name');
+
+        // Устанавливаем задачу в форме
+        $('#id_task').val(taskId);
+        $('#selected-task-name').text('Задача: ' + taskName);
+    });
+
+    // Сброс формы при закрытии модалки
+    $('#timeEntryModal').on('hidden.bs.modal', function() {
+        $('#timeEntryForm')[0].reset();
+        $('#selected-task-name').text('');
+    });
+});
+</script>
+{% endblock %}

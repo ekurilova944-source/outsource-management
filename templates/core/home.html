@@ -1,0 +1,83 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Главная - Outsource Management{% endblock %}
+
+{% block unauth_content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 text-center">
+            <h1 class="display-4 mb-4">Добро пожаловать в систему управления аутсорс-компанией</h1>
+            <p class="lead mb-4">Эффективное управление проектами, задачами и фрилансерами</p>
+
+            <div class="mt-5">
+                <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-lg px-5 py-3">
+                    <i class="fas fa-sign-in-alt me-2"></i>Войти в систему
+                </a>
+            </div>
+
+            <hr class="my-5">
+
+            <div class="row mt-5">
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-project-diagram fa-3x text-primary mb-3"></i>
+                            <h5>Управление проектами</h5>
+                            <p class="text-muted">Полный цикл управления проектами: от создания до завершения</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-tasks fa-3x text-success mb-3"></i>
+                            <h5>Учет задач</h5>
+                            <p class="text-muted">Декомпозиция проектов, назначение исполнителей, контроль статусов</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-clock fa-3x text-info mb-3"></i>
+                            <h5>Учет времени</h5>
+                            <p class="text-muted">Фиксация трудозатрат и автоматический расчет стоимости работ</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-users fa-3x text-warning mb-3"></i>
+                            <h5>Фрилансеры</h5>
+                            <p class="text-muted">База исполнителей с их навыками и почасовыми ставками</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-credit-card fa-3x text-danger mb-3"></i>
+                            <h5>Финансовый учет</h5>
+                            <p class="text-muted">Контроль платежей, расчет рентабельности проектов</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-chart-bar fa-3x text-secondary mb-3"></i>
+                            <h5>Аналитика</h5>
+                            <p class="text-muted">Отчеты по проектам, загрузке фрилансеров и финансам</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

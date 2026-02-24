@@ -1,0 +1,262 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ project.project_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .tab-content {
+        background: white;
+        border-radius: 0 0 12px 12px;
+        padding: 2rem;
+    }
+
+    .nav-tabs .nav-link {
+        border: none;
+        color: #6c757d;
+        font-weight: 500;
+        padding: 1rem 1.5rem;
+    }
+
+        .nav-tabs .nav-link:hover {
+            border: none;
+            color: #0d6efd;
+        }
+
+        .nav-tabs .nav-link.active {
+            border: none;
+            color: #0d6efd;
+            border-bottom: 3px solid #0d6efd;
+            background: transparent;
+        }
+
+    .info-card {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .info-label {
+        color: #6c757d;
+        font-size: 0.85rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .info-value {
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+
+    .profit-positive {
+        color: #198754;
+    }
+
+    .profit-negative {
+        color: #dc3545;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Хлебные крошки -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'projects:list' %}">Проекты</a></li>
+            <li class="breadcrumb-item active">{{ project.project_name }}</li>
+        </ol>
+    </nav>
+
+    <!-- Заголовок проекта -->
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h1 class="h2 fw-bold">{{ project.project_name }}</h1>
+            <p class="text-muted mb-0">
+                <i class="fas fa-building me-2"></i>{{ project.client.company_name }}
+                {% if project.project_manager %}
+                <span class="mx-3">|</span>
+                <i class="fas fa-user-tie me-2"></i>Менеджер: {{ project.project_manager.get_full_name }}
+                {% endif %}
+            </p>
+        </div>
+        <div class="btn-group">
+            <a href="{% url 'projects:update' project.pk %}" class="btn btn-outline-primary">
+                <i class="fas fa-edit me-2"></i>Редактировать
+            </a>
+            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                <i class="fas fa-trash me-2"></i>Удалить
+            </button>
+        </div>
+    </div>
+
+    <!-- Карточки с метриками -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="text-muted small">Статус</div>
+                            <div class="fw-bold fs-5">{{ project.get_status_display }}</div>
+                        </div>
+                        <div class="fs-2 text-primary">
+                            <i class="fas fa-info-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="text-muted small">Прогресс</div>
+                            <div class="fw-bold fs-5">{{ progress }}%</div>
+                        </div>
+                        <div class="fs-2 text-success">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                    </div>
+                    <div class="progress mt-2" style="height: 4px;">
+                        <div class="progress-bar bg-success" style="width: {{ progress }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="text-muted small">Бюджет</div>
+                            <div class="fw-bold fs-5">{{ project.budget|floatformat:0 }} ₽</div>
+                        </div>
+                        <div class="fs-2 text-info">
+                            <i class="fas fa-ruble-sign"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="text-muted small">Прибыль</div>
+                            <div class="fw-bold fs-5 {% if profit >= 0 %}profit-positive{% else %}profit-negative{% endif %}">
+                                {{ profit|floatformat:0 }} ₽
+                            </div>
+                        </div>
+                        <div class="fs-2 {% if profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            <i class="fas {% if profit >= 0 %}fa-arrow-up{% else %}fa-arrow-down{% endif %}"></i>
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-2">
+                        Маржинальность: {{ profit_margin|floatformat:1 }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Табы -->
+    <ul class="nav nav-tabs" id="projectTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if active_tab == 'tasks' %}active{% endif %}"
+                    id="tasks-tab" data-bs-toggle="tab" data-bs-target="#tasks"
+                    type="button" role="tab" data-tab="tasks">
+                <i class="fas fa-tasks me-2"></i>Задачи
+                <span class="badge bg-primary ms-2">{{ tasks_stats.total }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if active_tab == 'finances' %}active{% endif %}"
+                    id="finances-tab" data-bs-toggle="tab" data-bs-target="#finances"
+                    type="button" role="tab" data-tab="finances">
+                <i class="fas fa-credit-card me-2"></i>Финансы
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if active_tab == 'time' %}active{% endif %}"
+                    id="time-tab" data-bs-toggle="tab" data-bs-target="#time"
+                    type="button" role="tab" data-tab="time">
+                <i class="fas fa-clock me-2"></i>Учет времени
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if active_tab == 'team' %}active{% endif %}"
+                    id="team-tab" data-bs-toggle="tab" data-bs-target="#team"
+                    type="button" role="tab" data-tab="team">
+                <i class="fas fa-users me-2"></i>Команда
+                <span class="badge bg-primary ms-2">{{ team_members.count }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if active_tab == 'documents' %}active{% endif %}"
+                    id="documents-tab" data-bs-toggle="tab" data-bs-target="#documents"
+                    type="button" role="tab" data-tab="documents">
+                <i class="fas fa-file me-2"></i>Документы
+            </button>
+        </li>
+    </ul>
+
+    <!-- Содержимое табов -->
+    <div class="tab-content" id="projectTabsContent">
+        <div class="tab-pane fade {% if active_tab == 'tasks' %}show active{% endif %}" id="tasks" role="tabpanel">
+            {% include 'projects/tabs/tasks_tab.html' %}
+        </div>
+        <div class="tab-pane fade {% if active_tab == 'finances' %}show active{% endif %}" id="finances" role="tabpanel">
+            {% include 'projects/tabs/finances_tab.html' %}
+        </div>
+        <div class="tab-pane fade {% if active_tab == 'time' %}show active{% endif %}" id="time" role="tabpanel">
+            {% include 'projects/tabs/time_tracking_tab.html' %}
+        </div>
+        <div class="tab-pane fade {% if active_tab == 'team' %}show active{% endif %}" id="team" role="tabpanel">
+            {% include 'projects/tabs/team_tab.html' %}
+        </div>
+        <div class="tab-pane fade {% if active_tab == 'documents' %}show active{% endif %}" id="documents" role="tabpanel">
+            {% include 'projects/tabs/documents_tab.html' %}
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно удаления -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Подтверждение удаления</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы уверены, что хотите удалить проект "{{ project.project_name }}"?</p>
+                <p class="text-danger small">Это действие нельзя отменить. Все связанные задачи и данные будут удалены.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <form method="post" action="{% url 'projects:delete' project.pk %}" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Удалить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Сохраняем активный таб в URL при переключении
+    document.querySelectorAll('[data-bs-toggle="tab"]').forEach(button => {
+        button.addEventListener('shown.bs.tab', function (event) {
+            const tabName = event.target.getAttribute('data-tab');
+            const url = new URL(window.location);
+            url.searchParams.set('tab', tabName);
+            window.history.replaceState({}, '', url);
+        });
+    });
+</script>
+{% endblock %}

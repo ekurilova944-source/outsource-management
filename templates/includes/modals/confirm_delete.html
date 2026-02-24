@@ -1,0 +1,55 @@
+﻿<!-- Модальное окно подтверждения удаления -->
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="confirmDeleteModalLabel">Подтверждение удаления</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы уверены, что хотите удалить этот элемент?</p>
+                <p class="text-danger"><small>Это действие нельзя отменить.</small></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Удалить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // JavaScript для работы с модальным окном
+    document.addEventListener('DOMContentLoaded', function () {
+        const deleteModal = document.getElementById('confirmDeleteModal');
+        if (deleteModal) {
+            const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+
+            deleteModal.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+                const deleteUrl = button?.getAttribute('data-delete-url');
+                const itemName = button?.getAttribute('data-item-name');
+
+                if (itemName) {
+                    const modalBody = deleteModal.querySelector('.modal-body p:first-child');
+                    if (modalBody) {
+                        modalBody.textContent = `Вы уверены, что хотите удалить "${itemName}"?`;
+                    }
+                }
+
+                if (confirmDeleteBtn && deleteUrl) {
+                    confirmDeleteBtn.setAttribute('data-delete-url', deleteUrl);
+                }
+            });
+
+            if (confirmDeleteBtn) {
+                confirmDeleteBtn.addEventListener('click', function () {
+                    const deleteUrl = this.getAttribute('data-delete-url');
+                    if (deleteUrl) {
+                        window.location.href = deleteUrl;
+                    }
+                });
+            }
+        }
+    });
+</script>

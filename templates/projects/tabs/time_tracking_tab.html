@@ -1,0 +1,48 @@
+﻿<h4 class="mb-3">Учет рабочего времени</h4>
+
+{% if time_entries %}
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>Дата</th>
+                <th>Фрилансер</th>
+                <th>Задача</th>
+                <th>Часы</th>
+                <th>Стоимость</th>
+                <th>Статус</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for entry in time_entries %}
+            <tr>
+                <td>{{ entry.work_date|date:"d.m.Y" }}</td>
+                <td>{{ entry.freelancer.get_full_name }}</td>
+                <td>
+                    <a href="{% url 'tasks:detail' entry.task.pk %}" class="text-decoration-none">
+                        {{ entry.task.task_name|truncatechars:30 }}
+                    </a>
+                </td>
+                <td>{{ entry.hours_worked }}</td>
+                <td>{{ entry.get_cost|floatformat:0 }} ₽</td>
+                <td>
+                    <span class="badge {% if entry.status == 'approved' %}bg-success{% elif entry.status == 'submitted' %}bg-info{% else %}bg-secondary{% endif %}">
+                        {{ entry.get_status_display }}
+                    </span>
+                </td>
+                <td>
+                    <a href="{% url 'timetracking:update' entry.pk %}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-edit"></i>
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <i class="fas fa-info-circle me-2"></i>Записи времени отсутствуют
+</div>
+{% endif %}

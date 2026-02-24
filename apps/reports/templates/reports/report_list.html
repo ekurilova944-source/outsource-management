@@ -1,0 +1,129 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Отчеты - Аутсорс-менеджер{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Заголовок -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h2">
+            <i class="fas fa-chart-pie me-2 text-primary"></i>
+            Отчеты и аналитика
+        </h1>
+    </div>
+
+    {% if no_access %}
+    <!-- Сообщение о недостатке прав -->
+    <div class="alert alert-warning">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        У вас недостаточно прав для просмотра отчетов.
+    </div>
+    {% else %}
+
+    <!-- Сетка отчетов -->
+    <div class="row g-4">
+        {% for report in reports %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm hover-shadow transition">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="rounded-circle bg-{{ report.color }} bg-opacity-10 p-3 me-3">
+                            <i class="fas {{ report.icon }} fa-2x text-{{ report.color }}"></i>
+                        </div>
+                        <h5 class="card-title mb-0">{{ report.name }}</h5>
+                    </div>
+
+                    <p class="card-text text-muted mb-3">
+                        {{ report.description }}
+                    </p>
+
+                    <div class="d-grid">
+                        <a href="{{ report.url }}" class="btn btn-outline-{{ report.color }}">
+                            <i class="fas fa-eye me-2"></i>
+                            Просмотреть отчет
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Дополнительная информация -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-info-circle me-2 text-info"></i>
+                        О модуле отчетов
+                    </h5>
+                    <p class="card-text">
+                        Здесь представлены аналитические отчеты для принятия управленческих решений.
+                        Вы можете фильтровать данные по датам и статусам, а также экспортировать отчеты
+                        в CSV или PDF форматы.
+                    </p>
+
+                    <div class="row mt-4">
+                        <div class="col-md-3 col-sm-6 mb-3">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-calendar-alt fa-2x text-primary me-3"></i>
+                                <div>
+                                    <small class="text-muted d-block">Фильтр по</small>
+                                    <span class="fw-bold">датам</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6 mb-3">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-tags fa-2x text-success me-3"></i>
+                                <div>
+                                    <small class="text-muted d-block">Фильтр по</small>
+                                    <span class="fw-bold">статусам</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6 mb-3">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-file-csv fa-2x text-warning me-3"></i>
+                                <div>
+                                    <small class="text-muted d-block">Экспорт в</small>
+                                    <span class="fw-bold">CSV</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6 mb-3">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-file-pdf fa-2x text-danger me-3"></i>
+                                <div>
+                                    <small class="text-muted d-block">Экспорт в</small>
+                                    <span class="fw-bold">PDF</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hover-shadow {
+        transition: all 0.3s ease;
+    }
+
+        .hover-shadow:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,.15) !important;
+        }
+
+    .bg-opacity-10 {
+        --bs-bg-opacity: 0.1;
+    }
+</style>
+{% endblock %}

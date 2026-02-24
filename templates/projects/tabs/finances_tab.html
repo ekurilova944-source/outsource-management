@@ -1,0 +1,31 @@
+﻿<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <h6 class="card-title text-white-50">Оплачено</h6>
+                <h3>{{ project.get_total_paid|default:0|floatformat:0 }} ₽</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-danger">
+            <div class="card-body">
+                <h6 class="card-title text-white-50">Затраты</h6>
+                <h3>{{ project.get_total_cost|default:0|floatformat:0 }} ₽</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <h6 class="card-title text-white-50">Прибыль</h6>
+                <h3>{{ project.get_profit|default:0|floatformat:0 }} ₽</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h4 class="mb-3">Платежи по проекту</h4>
+<div class="alert alert-info">
+    <i class="fas fa-info-circle me-2"></i>Здесь будет список платежей
+</div>

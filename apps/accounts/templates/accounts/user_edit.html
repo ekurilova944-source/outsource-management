@@ -1,0 +1,15 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Редактирование пользователя</title>
+</head>
+<body>
+    <h1>Редактирование пользователя: {{ user_obj.username }}</h1>
+    <form method="post">
+        {% csrf_token %}
+        <p>Здесь будет форма редактирования пользователя</p>
+        <button type="submit">Сохранить</button>
+    </form>
+    <a href="{% url 'accounts:user_detail' user_obj.pk %}">Назад</a>
+</body>
+</html>

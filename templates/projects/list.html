@@ -1,0 +1,209 @@
+﻿{% extends 'base.html' %}
+
+{% block content %}
+<h1>Проекты</h1>
+<a href="{% url 'projects:create' %}">Новый проект</a>
+
+<ul>
+    {% for project in projects %}
+    <li>
+        <a href="{% url 'projects:detail' project.pk %}">{{ project.project_name }}</a>
+        - {{ project.client.company_name }} - {{ project.get_status_display }}
+    </li>
+    {% empty %}
+    <li>Нет проектов</li>
+    {% endfor %}
+</ul>
+{% endblock %}
+<!--{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Список проектов{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-project-diagram me-2"></i>Проекты</h1>
+    <a href="{% url 'projects:create' %}" class="btn btn-primary">
+        <i class="fas fa-plus me-2"></i>Новый проект
+    </a>
+</div>-->
+<!-- Фильтры -->
+<!--<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Поиск</label>
+                <input type="text" name="search" class="form-control"
+                       placeholder="Название проекта или клиент"
+                       value="{{ search_query }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Статус</label>
+                <select name="status" class="form-select">
+                    <option value="">Все статусы</option>
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if current_status= =value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Клиент</label>
+                <select name="client" class="form-select">
+                    <option value="">Все клиенты</option>
+                    {% for client in clients %}
+                    <option value="{{ client.id }}" {% if current_client= =client.id|stringformat:"i" %}selected{% endif %}>
+                        {{ client.company_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-filter me-2"></i>Применить
+                </button>
+            </div>
+        </form>
+    </div>
+</div>-->
+<!-- Список проектов -->
+<!--<div class="row">
+    {% for project in projects %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">{{ project.project_name|truncatechars:40 }}</h5>
+                <span class="badge
+                    {% if project.status == 'in_progress' %}bg-success
+                    {% elif project.status == 'planning' %}bg-info
+                    {% elif project.status == 'completed' %}bg-secondary
+                    {% elif project.status == 'on_hold' %}bg-warning
+                    {% else %}bg-danger{% endif %}">
+                    {{ project.get_status_display }}
+                </span>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-2">
+                    <i class="fas fa-building me-2"></i>{{ project.client.company_name }}
+                </p>
+                <p class="text-muted mb-2">
+                    <i class="fas fa-calendar me-2"></i>Дедлайн: {{ project.deadline|date:"d.m.Y" }}
+                    {% if project.is_overdue %}
+                    <span class="badge bg-danger ms-2">Просрочен</span>
+                    {% endif %}
+                </p>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Прогресс</span>
+                        <span>{{ project.get_progress }}%</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar {% if project.is_overdue %}bg-danger{% endif %}"
+                             role="progressbar"
+                             style="width: {{ project.get_progress }}%"></div>
+                    </div>
+                </div>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <h6 class="mb-0">{{ project.tasks_count|default:0 }}</h6>
+                        <small class="text-muted">Задач</small>
+                    </div>
+                    <div class="col-4">
+                        <h6 class="mb-0">{{ project.total_paid|default:0|floatformat:0 }} ₽</h6>
+                        <small class="text-muted">Оплачено</small>
+                    </div>
+                    <div class="col-4">
+                        <h6 class="mb-0">{{ project.budget|floatformat:0 }} ₽</h6>
+                        <small class="text-muted">Бюджет</small>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-white border-0">
+                <a href="{% url 'projects:detail' project.pk %}" class="btn btn-outline-primary w-100">
+                    <i class="fas fa-eye me-2"></i>Подробнее
+                </a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle me-2"></i>Проекты не найдены
+        </div>
+    </div>
+    {% endfor %}
+</div>-->
+<!-- Пагинация -->
+<!--{% if is_paginated %}
+<nav aria-label="Page navigation" class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?page=1
+                {% if current_status %}&status={{ current_status }}{% endif %}
+                {% if current_client %}&client={{ current_client }}{% endif %}
+                {% if search_query %}&search={{ search_query }}{% endif %}">
+                <i class="fas fa-angle-double-left"></i>
+            </a>
+        </li>
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}
+                {% if current_status %}&status={{ current_status }}{% endif %}
+                {% if current_client %}&client={{ current_client }}{% endif %}
+                {% if search_query %}&search={{ search_query }}{% endif %}">
+                <i class="fas fa-angle-left"></i>
+            </a>
+        </li>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+        <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ num }}
+                    {% if current_status %}&status={{ current_status }}{% endif %}
+                    {% if current_client %}&client={{ current_client }}{% endif %}
+                    {% if search_query %}&search={{ search_query }}{% endif %}">{{ num }}</a>
+        </li>
+        {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}
+                {% if current_status %}&status={{ current_status }}{% endif %}
+                {% if current_client %}&client={{ current_client }}{% endif %}
+                {% if search_query %}&search={{ search_query }}{% endif %}">
+                <i class="fas fa-angle-right"></i>
+            </a>
+        </li>
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}
+                {% if current_status %}&status={{ current_status }}{% endif %}
+                {% if current_client %}&client={{ current_client }}{% endif %}
+                {% if search_query %}&search={{ search_query }}{% endif %}">
+                <i class="fas fa-angle-double-right"></i>
+            </a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card {
+        transition: transform 0.2s;
+        border: none;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+</style>
+{% endblock %}-->

@@ -1,0 +1,229 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'clients:client_list' %}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-2"></i>К списку клиентов
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.non_field_errors %}
+                        {{ error }}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Основная информация -->
+                    <h5 class="mb-3">Основная информация</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.company_name.id_for_label }}" class="form-label">
+                                {{ form.company_name.label }}
+                            </label>
+                            {{ form.company_name }}
+                            {% if form.company_name.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.company_name.errors.0 }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.contact_person.id_for_label }}" class="form-label">
+                                {{ form.contact_person.label }}
+                            </label>
+                            {{ form.contact_person }}
+                            {% if form.contact_person.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.contact_person.errors.0 }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.email.id_for_label }}" class="form-label">
+                                {{ form.email.label }}
+                            </label>
+                            {{ form.email }}
+                            {% if form.email.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.email.errors.0 }}
+                            </div>
+                            {% endif %}
+                            {% if form.email.help_text %}
+                            <div class="form-text">{{ form.email.help_text }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.phone.id_for_label }}" class="form-label">
+                                {{ form.phone.label }}
+                            </label>
+                            {{ form.phone }}
+                            {% if form.phone.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.phone.errors.0 }}
+                            </div>
+                            {% endif %}
+                            {% if form.phone.help_text %}
+                            <div class="form-text">{{ form.phone.help_text }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- Юридическая информация -->
+                    <h5 class="mb-3">Юридическая информация</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.inn.id_for_label }}" class="form-label">
+                                {{ form.inn.label }}
+                            </label>
+                            {{ form.inn }}
+                            {% if form.inn.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.inn.errors.0 }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.kpp.id_for_label }}" class="form-label">
+                                {{ form.kpp.label }}
+                            </label>
+                            {{ form.kpp }}
+                            {% if form.kpp.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.kpp.errors.0 }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.legal_address.id_for_label }}" class="form-label">
+                            {{ form.legal_address.label }}
+                        </label>
+                        {{ form.legal_address }}
+                        {% if form.legal_address.errors %}
+                        <div class="invalid-feedback d-block">
+                            {{ form.legal_address.errors.0 }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.actual_address.id_for_label }}" class="form-label">
+                            {{ form.actual_address.label }}
+                        </label>
+                        {{ form.actual_address }}
+                        {% if form.actual_address.errors %}
+                        <div class="invalid-feedback d-block">
+                            {{ form.actual_address.errors.0 }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- Дополнительно -->
+                    <h5 class="mb-3">Дополнительная информация</h5>
+
+                    <div class="mb-3">
+                        <label for="{{ form.notes.id_for_label }}" class="form-label">
+                            {{ form.notes.label }}
+                        </label>
+                        {{ form.notes }}
+                        {% if form.notes.errors %}
+                        <div class="invalid-feedback d-block">
+                            {{ form.notes.errors.0 }}
+                        </div>
+                        {% endif %}
+                        {% if form.notes.help_text %}
+                        <div class="form-text">{{ form.notes.help_text }}</div>
+                        {% endif %}
+                    </div>
+
+                    {% if client %}
+                    <div class="mb-3 form-check">
+                        {{ form.is_active }}
+                        <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                            {{ form.is_active.label }}
+                        </label>
+                        {% if form.is_active.help_text %}
+                        <div class="form-text">{{ form.is_active.help_text }}</div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <hr class="my-4">
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% if client %}{% url 'clients:client_detail' client.pk %}{% else %}{% url 'clients:client_list' %}{% endif %}"
+                           class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-2"></i>Отмена
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>{{ button_text }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Автоматическое форматирование телефона
+        $('#id_phone').on('input', function() {
+            let phone = $(this).val().replace(/\D/g, '');
+            if (phone.length > 0) {
+                if (phone.length <= 11) {
+                    phone = phone.replace(/^(\d{1})(\d{3})(\d{3})(\d{2})(\d{2})$/, '+$1 ($2) $3-$4-$5');
+                }
+                $(this).val(phone);
+            }
+        });
+
+        // Валидация ИНН на лету
+        $('#id_inn').on('blur', function() {
+            let inn = $(this).val();
+            if (inn && !/^\d+$/.test(inn)) {
+                alert('ИНН должен содержать только цифры');
+            } else if (inn && inn.length !== 10 && inn.length !== 12) {
+                alert('ИНН должен содержать 10 или 12 цифр');
+            }
+        });
+
+        // Валидация КПП на лету
+        $('#id_kpp').on('blur', function() {
+            let kpp = $(this).val();
+            if (kpp && !/^\d+$/.test(kpp)) {
+                alert('КПП должен содержать только цифры');
+            } else if (kpp && kpp.length !== 9) {
+                alert('КПП должен содержать 9 цифр');
+            }
+        });
+    });
+</script>
+{% endblock %}

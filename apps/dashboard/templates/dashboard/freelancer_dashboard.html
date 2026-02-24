@@ -1,0 +1,314 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Мой дашборд{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<style>
+    .welcome-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .stat-card {
+        transition: transform 0.2s;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+    .task-item {
+        border-left: 3px solid transparent;
+        transition: background-color 0.2s;
+    }
+
+        .task-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .task-item.priority-high {
+            border-left-color: #dc3545;
+        }
+
+        .task-item.priority-medium {
+            border-left-color: #ffc107;
+        }
+
+        .task-item.priority-low {
+            border-left-color: #28a745;
+        }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    {% if error %}
+    <div class="alert alert-warning">
+        {{ error }}
+    </div>
+    {% else %}
+    <!-- Приветственная карточка -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card welcome-card text-white border-0 shadow-lg">
+                <div class="card-body p-4">
+                    <div class="row align-items-center">
+                        <div class="col-lg-8">
+                            <h2 class="h4 mb-2">
+                                Добро пожаловать, {{ request.user.get_full_name|default:request.user.username }}!
+                            </h2>
+                            <p class="mb-0 opacity-75">
+                                <i class="fas fa-calendar-alt me-2"></i>{% now "l, d E Y" %}
+                            </p>
+                        </div>
+                        <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+                            <div class="h2 mb-0">{{ monthly_earnings|default:0|floatformat:0 }} ₽</div>
+                            <small class="opacity-75">заработано за месяц</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-primary bg-opacity-10 rounded-3 p-3 me-3">
+                            <i class="fas fa-clock fa-2x text-primary"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Часов за неделю</h6>
+                            <h3 class="mb-0">{{ weekly_hours|default:0|floatformat:1 }}</h3>
+                            <small class="text-success">
+                                <i class="fas fa-chart-line me-1"></i>{{ monthly_hours|default:0|floatformat:1 }} за месяц
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stat-card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-success bg-opacity-10 rounded-3 p-3 me-3">
+                            <i class="fas fa-tasks fa-2x text-success"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Задачи</h6>
+                            <h3 class="mb-0">{{ tasks_stats.in_progress|default:0 }}</h3>
+                            <small class="text-muted">
+                                {{ tasks_stats.completed|default:0 }} выполнено / {{ tasks_stats.total|default:0 }} всего
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stat-card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-info bg-opacity-10 rounded-3 p-3 me-3">
+                            <i class="fas fa-ruble-sign fa-2x text-info"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Ставка</h6>
+                            <h3 class="mb-0">{{ freelancer.hourly_rate|default:0 }} ₽</h3>
+                            <small class="text-muted">в час</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stat-card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-warning bg-opacity-10 rounded-3 p-3 me-3">
+                            <i class="fas fa-star fa-2x text-warning"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Рейтинг</h6>
+                            <h3 class="mb-0">{{ freelancer.rating|default:0|floatformat:1 }}</h3>
+                            <small class="text-muted">из 5.0</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Текущие задачи -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-tasks me-2 text-primary"></i>
+                            Текущие задачи
+                        </h5>
+                        <a href="{% url 'tasks:list' %}" class="btn btn-link btn-sm">
+                            Все задачи <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% for task in current_tasks %}
+                    <div class="task-item p-3 border-bottom priority-{% if task.priority == 3 %}high{% elif task.priority == 2 %}medium{% else %}low{% endif %}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">
+                                    <a href="{% url 'tasks:detail' task.pk %}" class="text-decoration-none">
+                                        {{ task.title }}
+                                    </a>
+                                </h6>
+                                <p class="text-muted small mb-0">
+                                    <i class="fas fa-folder me-1"></i>{{ task.project.project_name }}
+                                    <span class="mx-2">•</span>
+                                    <i class="fas fa-calendar me-1"></i>
+                                    {% if task.deadline %}
+                                    Дедлайн: {{ task.deadline|date:"d.m.Y" }}
+                                    {% if task.deadline < now.date %}
+                                    <span class="text-danger">(просрочено)</span>
+                                    {% endif %}
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <span class="badge {% if task.status == 'new' %}bg-primary{% elif task.status == 'in_progress' %}bg-warning{% else %}bg-success{% endif %}">
+                                {{ task.get_status_display }}
+                            </span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fas fa-check-circle fa-4x mb-3 text-success"></i>
+                        <p>Отлично! У вас нет текущих задач.</p>
+                        <small>Можно отдохнуть или взяться за новый проект</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Последние записи времени -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-history me-2 text-info"></i>
+                            Последние записи времени
+                        </h5>
+                        <a href="{% url 'timetracking:list' %}" class="btn btn-link btn-sm">
+                            Все записи <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Дата</th>
+                                    <th>Задача</th>
+                                    <th>Часы</th>
+                                    <th>Описание</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for entry in recent_time_entries %}
+                                <tr>
+                                    <td>{{ entry.work_date|date:"d.m.Y" }}</td>
+                                    <td>
+                                        <a href="{% url 'tasks:detail' entry.task.pk %}" class="text-decoration-none">
+                                            {{ entry.task.title|truncatechars:25 }}
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if task.status == 'new' %}bg-primary{% elif task.status == 'in_progress' %}bg-warning{% elif task.status == 'completed' %}bg-success{% else %}bg-secondary{% endif %}">
+                                            {% if task.status == 'new' %}Новая
+                                            {% elif task.status == 'in_progress' %}В работе
+                                            {% elif task.status == 'completed' %}Выполнено
+                                            {% elif task.status == 'cancelled' %}Отменено
+                                            {% else %}{{ task.status }}{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="text-muted small">{{ entry.description|truncatechars:30 }}</span>
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'timetracking:edit' entry.pk %}" class="btn btn-sm btn-outline-secondary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-muted">
+                                        <i class="fas fa-clock fa-3x mb-3"></i>
+                                        <p>Нет записей времени</p>
+                                        <a href="{% url 'timetracking:create' %}" class="btn btn-primary btn-sm">
+                                            <i class="fas fa-plus me-2"></i>Добавить запись
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% if recent_time_entries %}
+                <div class="card-footer bg-transparent border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted small">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Всего за этот период: {{ recent_time_entries|length }} записей
+                        </span>
+                        <a href="{% url 'timetracking:create' %}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-plus me-2"></i>Добавить время
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Быстрые действия -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="mb-3">Быстрые действия</h6>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <a href="{% url 'timetracking:create' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-clock me-2"></i>Добавить время
+                        </a>
+                        <a href="{% url 'tasks:list' %}" class="btn btn-outline-success">
+                            <i class="fas fa-tasks me-2"></i>Мои задачи
+                        </a>
+                        <a href="{% url 'projects:list' %}" class="btn btn-outline-info">
+                            <i class="fas fa-project-diagram me-2"></i>Проекты
+                        </a>
+                        <a href="{% url 'payments:list' %}" class="btn btn-outline-warning">
+                            <i class="fas fa-credit-card me-2"></i>Выплаты
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

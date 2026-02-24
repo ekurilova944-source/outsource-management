@@ -1,0 +1,15 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Регистрация пользователя</title>
+</head>
+<body>
+    <h1>Регистрация нового пользователя</h1>
+    <form method="post">
+        {% csrf_token %}
+        <p>Здесь будет форма регистрации</p>
+        <button type="submit">Создать</button>
+    </form>
+    <a href="{% url 'accounts:user_list' %}">Назад к списку</a>
+</body>
+</html>

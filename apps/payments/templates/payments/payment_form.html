@@ -1,0 +1,198 @@
+﻿<!-- apps/payments/templates/payments/payment_form.html -->
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}Редактирование{% else %}Создание{% endif %} платежа{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-container {
+        background: white;
+        border-radius: 10px;
+        padding: 30px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .required-field label::after {
+        content: " *";
+        color: red;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="form-container">
+                <!-- Заголовок -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2 class="h4 mb-0">
+                        {% if is_edit %}
+                        <i class="fas fa-edit me-2"></i>Редактирование платежа
+                        {% else %}
+                        <i class="fas fa-plus-circle me-2"></i>Новый платеж
+                        {% endif %}
+                    </h2>
+                    <a href="{% url 'payments:list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Назад к списку
+                    </a>
+                </div>
+
+                <!-- Форма -->
+                <form method="post" id="paymentForm">
+                    {% csrf_token %}
+
+                    <div class="row">
+                        <!-- Проект -->
+                        <div class="col-md-6 mb-3 required-field">
+                            <label for="project" class="form-label">Проект</label>
+                            <select name="project" id="project" class="form-select" required>
+                                <option value="">-- Выберите проект --</option>
+                                {% for project in projects %}
+                                <option value="{{ project.id }}"
+                                        {% if payment and payment.project.id= =project.id %}selected{% endif %}
+                                        data-client="{{ project.client.id }}">
+                                    {{ project.project_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Клиент (автоматически подставляется) -->
+                        <div class="col-md-6 mb-3 required-field">
+                            <label for="client" class="form-label">Клиент</label>
+                            <select name="client" id="client" class="form-select" required>
+                                <option value="">-- Сначала выберите проект --</option>
+                                {% if payment %}
+                                <option value="{{ payment.client.id }}" selected>
+                                    {{ payment.client.company_name }}
+                                </option>
+                                {% endif %}
+                            </select>
+                            <small class="text-muted">Автоматически подставляется из проекта</small>
+                        </div>
+
+                        <!-- Сумма -->
+                        <div class="col-md-6 mb-3 required-field">
+                            <label for="amount" class="form-label">Сумма (руб)</label>
+                            <input type="number" step="0.01" min="0"
+                                   class="form-control" id="amount" name="amount"
+                                   value="{{ payment.amount|default:'' }}" required>
+                        </div>
+
+                        <!-- Дата платежа -->
+                        <div class="col-md-6 mb-3 required-field">
+                            <label for="payment_date" class="form-label">Дата платежа</label>
+                            <input type="date" class="form-control" id="payment_date" name="payment_date"
+                                   value="{{ payment.payment_date|date:'Y-m-d'|default:'' }}" required>
+                        </div>
+
+                        <!-- Тип платежа -->
+                        <div class="col-md-6 mb-3 required-field">
+                            <label for="payment_type" class="form-label">Тип платежа</label>
+                            <select name="payment_type" id="payment_type" class="form-select" required>
+                                {% for type, label in payment_types %}
+                                <option value="{{ type }}" {% if payment and payment.payment_type= =type %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Статус -->
+                        <div class="col-md-6 mb-3 required-field">
+                            <label for="status" class="form-label">Статус</label>
+                            <select name="status" id="status" class="form-select" required>
+                                {% for status, label in status_choices %}
+                                <option value="{{ status }}" {% if payment and payment.status= =status %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Номер счета -->
+                        <div class="col-md-6 mb-3">
+                            <label for="invoice_number" class="form-label">Номер счета</label>
+                            <input type="text" class="form-control" id="invoice_number" name="invoice_number"
+                                   value="{{ payment.invoice_number|default:'' }}"
+                                   placeholder="Например: INV-2024-001">
+                        </div>
+
+                        <!-- Описание -->
+                        <div class="col-12 mb-3">
+                            <label for="description" class="form-label">Описание</label>
+                            <textarea class="form-control" id="description" name="description"
+                                      rows="3">{{ payment.description|default:'' }}</textarea>
+                        </div>
+                    </div>
+
+                    <!-- Кнопки -->
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>
+                            {% if is_edit %}Сохранить изменения{% else %}Создать платеж{% endif %}
+                        </button>
+                        <a href="{% url 'payments:list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-2"></i>Отмена
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('project').addEventListener('change', function() {
+        const projectId = this.value;
+        const clientSelect = document.getElementById('client');
+
+        if (projectId) {
+            // Очищаем текущие опции
+            clientSelect.innerHTML = '<option value="">-- Загрузка... --</option>';
+
+            // Запрашиваем клиента для выбранного проекта
+            fetch(`/payments/get-project-client/?project_id=${projectId}`)
+                .then(response => response.json())
+                .then(data => {
+                    clientSelect.innerHTML = '<option value="">-- Выберите клиента --</option>';
+
+                    // Добавляем найденного клиента
+                    const option = document.createElement('option');
+                    option.value = data.client_id;
+                    option.textContent = 'Клиент проекта (ID: ' + data.client_id + ')';
+                    option.selected = true;
+                    clientSelect.appendChild(option);
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    clientSelect.innerHTML = '<option value="">-- Ошибка загрузки --</option>';
+                });
+        } else {
+            clientSelect.innerHTML = '<option value="">-- Сначала выберите проект --</option>';
+        }
+    });
+
+    // Валидация даты (не может быть в будущем)
+    document.getElementById('payment_date').addEventListener('change', function() {
+        const selectedDate = new Date(this.value);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        if (selectedDate > today) {
+            alert('Дата платежа не может быть в будущем');
+            this.value = '';
+        }
+    });
+
+    // Валидация суммы
+    document.getElementById('amount').addEventListener('input', function() {
+        if (this.value < 0) {
+            this.value = 0;
+        }
+    });
+</script>
+{% endblock %}

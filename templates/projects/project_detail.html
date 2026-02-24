@@ -1,0 +1,170 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ project.project_name }}{% endblock %}
+
+{% block content %}
+<!-- Хлебные крошки -->
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'dashboard:home' %}">Главная</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'projects:list' %}">Проекты</a></li>
+        <li class="breadcrumb-item active">{{ project.project_name }}</li>
+    </ol>
+</nav>
+
+<!-- Заголовок с действиями -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex align-items-center">
+        <h1 class="h2 me-3">{{ project.project_name }}</h1>
+        <span class="badge {% if project.status == 'in_progress' %}bg-success{% elif project.status == 'planning' %}bg-info{% elif project.status == 'completed' %}bg-secondary{% elif project.status == 'on_hold' %}bg-warning{% else %}bg-danger{% endif %} fs-6">
+            {{ project.get_status_display }}
+        </span>
+    </div>
+    <div>
+        <a href="{% url 'projects:update' project.pk %}" class="btn btn-outline-primary">
+            <i class="fas fa-edit me-2"></i>Редактировать
+        </a>
+        <a href="{% url 'projects:delete' project.pk %}" class="btn btn-outline-danger">
+            <i class="fas fa-trash me-2"></i>Удалить
+        </a>
+    </div>
+</div>
+
+<!-- Информационные карточки -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h6 class="card-title text-white-50">Клиент</h6>
+                <h5 class="mb-0">{{ project.client.company_name }}</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h6 class="card-title text-white-50">Бюджет</h6>
+                <h5 class="mb-0">{{ project.budget|floatformat:0 }} ₽</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h6 class="card-title text-white-50">Дедлайн</h6>
+                <h5 class="mb-0">{{ project.deadline|date:"d.m.Y" }}</h5>
+                {% if project.is_overdue %}
+                <span class="badge bg-danger mt-1">Просрочен</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <h6 class="card-title text-white-50">Прогресс</h6>
+                <h5 class="mb-0">{{ project.get_progress }}%</h5>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Табы навигации -->
+<ul class="nav nav-tabs mb-4" id="projectTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link {% if active_tab == 'tasks' %}active{% endif %}"
+                id="tasks-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#tasks"
+                type="button"
+                role="tab">
+            <i class="fas fa-tasks me-2"></i>Задачи
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link {% if active_tab == 'finances' %}active{% endif %}"
+                id="finances-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#finances"
+                type="button"
+                role="tab">
+            <i class="fas fa-money-bill me-2"></i>Финансы
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link {% if active_tab == 'time' %}active{% endif %}"
+                id="time-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#time"
+                type="button"
+                role="tab">
+            <i class="fas fa-clock me-2"></i>Учет времени
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link {% if active_tab == 'team' %}active{% endif %}"
+                id="team-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#team"
+                type="button"
+                role="tab">
+            <i class="fas fa-users me-2"></i>Команда
+        </button>
+    </li>
+</ul>
+
+<!-- Контент табов -->
+<div class="tab-content" id="projectTabsContent">
+    <!-- Вкладка Задачи -->
+    <div class="tab-pane fade {% if active_tab == 'tasks' %}show active{% endif %}"
+         id="tasks"
+         role="tabpanel">
+        {% include 'projects/tabs/tasks_tab.html' %}
+    </div>
+
+    <!-- Вкладка Финансы -->
+    <div class="tab-pane fade {% if active_tab == 'finances' %}show active{% endif %}"
+         id="finances"
+         role="tabpanel">
+        {% include 'projects/tabs/finances_tab.html' %}
+    </div>
+
+    <!-- Вкладка Учет времени -->
+    <div class="tab-pane fade {% if active_tab == 'time' %}show active{% endif %}"
+         id="time"
+         role="tabpanel">
+        {% include 'projects/tabs/time_tracking_tab.html' %}
+    </div>
+
+    <!-- Вкладка Команда -->
+    <div class="tab-pane fade {% if active_tab == 'team' %}show active{% endif %}"
+         id="team"
+         role="tabpanel">
+        {% include 'projects/tabs/team_tab.html' %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Сохраняем активный таб в URL при переключении
+    document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(tab => {
+        tab.addEventListener('shown.bs.tab', function (event) {
+            const tabId = event.target.id.replace('-tab', '');
+            const url = new URL(window.location);
+            url.searchParams.set('tab', tabId);
+            window.history.pushState({}, '', url);
+        });
+    });
+
+    // Загружаем данные через AJAX при необходимости
+    function loadTabContent(tabId, url) {
+        fetch(url)
+            .then(response => response.text())
+            .then(html => {
+                document.getElementById(tabId).innerHTML = html;
+            });
+    }
+</script>
+{% endblock %}

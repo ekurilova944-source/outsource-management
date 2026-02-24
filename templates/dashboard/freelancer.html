@@ -1,0 +1,80 @@
+﻿{% extends 'base.html' %}
+
+{% block title %}Мой дашборд{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <h1>Мой рабочий дашборд</h1>
+    <p class="text-muted">Добро пожаловать, {{ user.get_full_name|default:user.username }}!</p>
+
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card text-white bg-primary mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Активные задачи</h5>
+                    <h2 class="card-text">4</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-success mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Часов в этом месяце</h5>
+                    <h2 class="card-text">86</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-info mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Ожидаемый заработок</h5>
+                    <h2 class="card-text">₽ 86,000</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Мои текущие задачи</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Задача</th>
+                                <th>Проект</th>
+                                <th>Дедлайн</th>
+                                <th>Статус</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Разработка API</td>
+                                <td>CRM система</td>
+                                <td>20.02.2026</td>
+                                <td><span class="badge bg-warning">В работе</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary">Учесть время</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Верстка формы</td>
+                                <td>Сайт компании</td>
+                                <td>15.02.2026</td>
+                                <td><span class="badge bg-success">Готово</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-secondary" disabled>Учесть время</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

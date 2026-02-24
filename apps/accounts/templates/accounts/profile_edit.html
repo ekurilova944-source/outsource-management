@@ -1,0 +1,15 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Редактирование профиля</title>
+</head>
+<body>
+    <h1>Редактирование профиля</h1>
+    <form method="post">
+        {% csrf_token %}
+        <p>Здесь будет форма редактирования</p>
+        <button type="submit">Сохранить</button>
+    </form>
+    <a href="{% url 'accounts:profile' %}">Назад</a>
+</body>
+</html>

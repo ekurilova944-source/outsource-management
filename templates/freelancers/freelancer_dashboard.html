@@ -1,0 +1,214 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Личный кабинет фрилансера{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Приветствие -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            {% if freelancer.avatar %}
+                            <img src="{{ freelancer.avatar.url }}" alt="{{ freelancer.get_full_name }}" style="width: 64px; height: 64px; border-radius: 50%; border: 3px solid white;">
+                            {% else %}
+                            <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 24px;">
+                                {{ freelancer.first_name|first }}{{ freelancer.last_name|first }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h4 class="mb-1">Добрый день, {{ freelancer.first_name }}!</h4>
+                            <p class="mb-0 opacity-75">Ваша текущая ставка: {{ freelancer.hourly_rate }} ₽/час</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-primary bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-tasks text-primary fa-2x"></i>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="text-muted mb-1">Активные задачи</h6>
+                            <h3 class="mb-0">{{ active_tasks|length }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-success bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-clock text-success fa-2x"></i>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="text-muted mb-1">Часов в этом месяце</h6>
+                            <h3 class="mb-0">{{ month_stats.hours }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-warning bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-dollar-sign text-warning fa-2x"></i>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="text-muted mb-1">Ожидаемый заработок</h6>
+                            <h3 class="mb-0">{{ month_stats.estimated_earnings|floatformat:0 }} ₽</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-info bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-star text-info fa-2x"></i>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="text-muted mb-1">Рейтинг</h6>
+                            <h3 class="mb-0">{{ freelancer.rating|default:"0.0" }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Текущие задачи -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Мои текущие задачи</h5>
+                    <a href="{% url 'freelancers:my-tasks' %}" class="btn btn-sm btn-outline-primary">Все задачи</a>
+                </div>
+                <div class="card-body">
+                    {% if active_tasks %}
+                        {% for assignment in active_tasks %}
+                        <div class="task-item mb-3 pb-3 border-bottom">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">{{ assignment.task.title }}</h6>
+                                    <p class="small text-muted mb-2">
+                                        <i class="fas fa-folder me-1"></i>{{ assignment.task.project.project_name }}
+                                    </p>
+                                    <span class="badge bg-{% if assignment.task.status == 'todo' %}secondary{% elif assignment.task.status == 'in_progress' %}primary{% else %}warning{% endif %}">
+                                        {{ assignment.task.get_status_display }}
+                                    </span>
+                                </div>
+                                <div class="text-end">
+                                    <small class="text-muted d-block">Дедлайн</small>
+                                    <strong>{{ assignment.task.deadline|date:"d.m.Y" }}</strong>
+                                    <button class="btn btn-sm btn-success mt-2" onclick="showTimeModal({{ assignment.task.id }})">
+                                        <i class="fas fa-clock me-1"></i>Учесть время
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center py-4">Нет активных задач</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Последние записи времени -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Последние записи времени</h5>
+                    <a href="{% url 'freelancers:my-time' %}" class="btn btn-sm btn-outline-primary">Все записи</a>
+                </div>
+                <div class="card-body">
+                    {% if recent_time_entries %}
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Дата</th>
+                                        <th>Проект</th>
+                                        <th>Часы</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for entry in recent_time_entries %}
+                                    <tr>
+                                        <td>{{ entry.work_date|date:"d.m.Y" }}</td>
+                                        <td>{{ entry.task.project.project_name|truncatechars:20 }}</td>
+                                        <td>{{ entry.hours_worked }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center py-4">Нет записей времени</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для учета времени -->
+<div class="modal fade" id="timeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Учет времени</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'timetracking:create' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <input type="hidden" name="task_id" id="timeTaskId">
+                    <div class="mb-3">
+                        <label class="form-label">Дата</label>
+                        <input type="date" name="work_date" class="form-control" required value="{% now 'Y-m-d' %}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Часы</label>
+                        <input type="number" name="hours_worked" class="form-control" min="0.5" max="24" step="0.5" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Описание работы</label>
+                        <textarea name="description" class="form-control" rows="3" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function showTimeModal(taskId) {
+    document.getElementById('timeTaskId').value = taskId;
+    new bootstrap.Modal(document.getElementById('timeModal')).show();
+}
+</script>
+{% endblock %}

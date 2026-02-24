@@ -1,0 +1,338 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ client.company_name }}{% endblock %}
+
+{% block page_title %}
+{{ client.company_name }}
+    {% if not client.is_active %}
+<span class="badge bg-secondary ms-2">Архивный</span>
+    {% endif %}
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    {% if is_manager %}
+    <a href="{% url 'clients:client_update' client.pk %}" class="btn btn-warning">
+        <i class="fas fa-edit me-2"></i>Редактировать
+    </a>
+    {% if client.is_active %}
+    <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#archiveModal">
+        <i class="fas fa-archive me-2"></i>В архив
+    </button>
+    {% else %}
+    <form method="post" action="{% url 'clients:client_restore' client.pk %}" class="d-inline">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success">
+            <i class="fas fa-trash-restore me-2"></i>Восстановить
+        </button>
+    </form>
+    {% endif %}
+    {% endif %}
+    <a href="{% url 'clients:client_list' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-2"></i>К списку
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Основная информация о клиенте -->
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle me-2"></i>Основная информация
+                </h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr>
+                        <th style="width: 40%">Компания:</th>
+                        <td><strong>{{ client.company_name }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th>Контактное лицо:</th>
+                        <td>{{ client.contact_person }}</td>
+                    </tr>
+                    <tr>
+                        <th>Email:</th>
+                        <td>
+                            <a href="mailto:{{ client.email }}">{{ client.email }}</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Телефон:</th>
+                        <td>
+                            <a href="tel:{{ client.phone }}">{{ client.phone }}</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>ИНН:</th>
+                        <td>{{ client.inn|default:"—" }}</td>
+                    </tr>
+                    <tr>
+                        <th>КПП:</th>
+                        <td>{{ client.kpp|default:"—" }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Адреса -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-map-marker-alt me-2"></i>Адреса
+                </h5>
+            </div>
+            <div class="card-body">
+                <p>
+                    <strong>Юридический адрес:</strong><br>
+                    {{ client.legal_address|default:"Не указан" }}
+                </p>
+                <p>
+                    <strong>Фактический адрес:</strong><br>
+                    {{ client.actual_address|default:"Не указан" }}
+                </p>
+            </div>
+        </div>
+
+        <!-- Статистика -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>Статистика
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <h3 class="text-primary">{{ projects.count }}</h3>
+                        <small class="text-muted">Проектов</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <h3 class="text-success">{{ payments.count }}</h3>
+                        <small class="text-muted">Платежей</small>
+                    </div>
+                </div>
+                <hr>
+                <p class="mb-0">
+                    <strong>Всего оплачено:</strong><br>
+                    <span class="h4 text-success">{{ client.get_total_payments|floatformat:2 }} ₽</span>
+                </p>
+            </div>
+        </div>
+
+        <!-- Заметки -->
+        {% if client.notes %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-sticky-note me-2"></i>Заметки
+                </h5>
+            </div>
+            <div class="card-body">
+                {{ client.notes|linebreaks }}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Проекты и платежи -->
+    <div class="col-md-8">
+        <!-- Навигация по вкладкам -->
+        <ul class="nav nav-tabs mb-4" id="clientTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="projects-tab" data-bs-toggle="tab"
+                        data-bs-target="#projects" type="button" role="tab">
+                    <i class="fas fa-project-diagram me-2"></i>Проекты ({{ projects|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="payments-tab" data-bs-toggle="tab"
+                        data-bs-target="#payments" type="button" role="tab">
+                    <i class="fas fa-credit-card me-2"></i>Платежи ({{ payments|length }})
+                </button>
+            </li>
+        </ul>
+
+        <!-- Содержимое вкладок -->
+        <div class="tab-content" id="clientTabsContent">
+            <!-- Вкладка Проекты -->
+            <div class="tab-pane fade show active" id="projects" role="tabpanel">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="card-title mb-0">Проекты клиента</h5>
+                            {% if is_manager %}
+                            <a href="{% url 'projects:project_create' %}?client={{ client.pk }}"
+                               class="btn btn-sm btn-primary">
+                                <i class="fas fa-plus me-2"></i>Новый проект
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        {% if projects %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Название проекта</th>
+                                        <th>Бюджет</th>
+                                        <th>Затрачено</th>
+                                        <th>Статус</th>
+                                        <th>Срок</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for project in projects %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'projects:project_detail' project.pk %}">
+                                                {{ project.project_name }}
+                                            </a>
+                                        </td>
+                                        <td>{{ project.budget|floatformat:2 }} ₽</td>
+                                        <td>{{ project.payments_sum|default:0|floatformat:2 }} ₽</td>
+                                        <td>
+                                            {% if project.project_status == 'active' %}
+                                            <span class="badge bg-success">Активен</span>
+                                            {% elif project.project_status == 'completed' %}
+                                            <span class="badge bg-info">Завершен</span>
+                                            {% else %}
+                                            <span class="badge bg-warning">{{ project.project_status }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if project.deadline %}
+                                            {{ project.deadline|date:"d.m.Y" }}
+                                            {% if project.is_overdue %}
+                                            <span class="badge bg-danger">Просрочен</span>
+                                            {% endif %}
+                                            {% else %}
+                                            —
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'projects:project_detail' project.pk %}"
+                                               class="btn btn-sm btn-outline-info">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-center text-muted py-4">
+                            <i class="fas fa-folder-open fa-3x mb-3"></i><br>
+                            У клиента пока нет проектов
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Вкладка Платежи -->
+            <div class="tab-pane fade" id="payments" role="tabpanel">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="card-title mb-0">Платежи по проектам</h5>
+                            {% if is_accountant or is_manager %}
+                            <a href="{% url 'payments:payment_create' %}?client={{ client.pk }}"
+                               class="btn btn-sm btn-primary">
+                                <i class="fas fa-plus me-2"></i>Записать платеж
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        {% if payments %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Дата</th>
+                                        <th>Проект</th>
+                                        <th>Сумма</th>
+                                        <th>Статус</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for payment in payments %}
+                                    <tr>
+                                        <td>{{ payment.payment_date|date:"d.m.Y" }}</td>
+                                        <td>
+                                            <a href="{% url 'projects:project_detail' payment.project.pk %}">
+                                                {{ payment.project.project_name }}
+                                            </a>
+                                        </td>
+                                        <td><strong>{{ payment.amount|floatformat:2 }} ₽</strong></td>
+                                        <td>
+                                            {% if payment.is_paid %}
+                                            <span class="badge bg-success">Оплачено</span>
+                                            {% else %}
+                                            <span class="badge bg-warning">Ожидание</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'payments:payment_detail' payment.pk %}"
+                                               class="btn btn-sm btn-outline-info">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-center text-muted py-4">
+                            <i class="fas fa-credit-card fa-3x mb-3"></i><br>
+                            Платежей пока нет
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно подтверждения архивации -->
+{% if client.is_active %}
+<div class="modal fade" id="archiveModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Подтверждение архивации</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы действительно хотите переместить клиента <strong>"{{ client.company_name }}"</strong> в архив?</p>
+                <p class="text-muted small">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Все проекты и данные клиента сохранятся, но клиент будет скрыт из основных списков.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <form method="post" action="{% url 'clients:client_delete' client.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'clients:client_detail' client.pk %}">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-archive me-2"></i>Архивировать
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

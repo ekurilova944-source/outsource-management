@@ -1,0 +1,296 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Фрилансеры{% endblock %}
+
+{% block extra_css %}
+<style>
+    .freelancer-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+        height: 100%;
+    }
+    .freelancer-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    .freelancer-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #fff;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+    .status-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+    }
+    .filter-panel {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        margin-bottom: 20px;
+    }
+    .stats-cards .card {
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Заголовок -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Управление фрилансерами</h1>
+        {% if user.role == 'chief_project_manager' %}
+        <a href="{% url 'freelancers:create' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>Добавить фрилансера
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Статистика -->
+    <div class="row stats-cards mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-primary bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-users text-primary fa-2x"></i>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="text-muted mb-1">Всего</h6>
+                            <h3 class="mb-0">{{ total_count }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-success bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-check-circle text-success fa-2x"></i>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="text-muted mb-1">Активны</h6>
+                            <h3 class="mb-0">{{ active_count }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-warning bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-clock text-warning fa-2x"></i>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="text-muted mb-1">Заняты</h6>
+                            <h3 class="mb-0">{{ busy_count }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 bg-info bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-chart-line text-info fa-2x"></i>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="text-muted mb-1">Ср. ставка</h6>
+                            <h3 class="mb-0">2 500 ₽</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Панель фильтрации -->
+    <div class="filter-panel">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Поиск</label>
+                {{ filter_form.search }}
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Специализация</label>
+                {{ filter_form.specialization }}
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Статус</label>
+                {{ filter_form.status }}
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Ставка</label>
+                {{ filter_form.rate_range }}
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Сортировка</label>
+                {{ filter_form.sort_by }}
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Список фрилансеров -->
+    <div class="row">
+        {% for freelancer in page_obj %}
+        <div class="col-xl-3 col-lg-4 col-md-6 mb-4">
+            <div class="card freelancer-card position-relative">
+                <!-- Статус бейдж -->
+                <span class="status-badge badge bg-{% if freelancer.status == 'active' %}success{% elif freelancer.status == 'busy' %}warning{% elif freelancer.status == 'vacation' %}info{% else %}secondary{% endif %}">
+                    {{ freelancer.get_status_display }}
+                </span>
+                
+                <div class="card-body text-center">
+                    <!-- Аватар -->
+                    <div class="mb-3">
+                        {% if freelancer.avatar %}
+                        <img src="{{ freelancer.avatar.url }}" alt="{{ freelancer.get_full_name }}" class="freelancer-avatar">
+                        {% else %}
+                        <div class="freelancer-avatar bg-primary d-flex align-items-center justify-content-center text-white" style="font-size: 32px;">
+                            {{ freelancer.first_name|first }}{{ freelancer.last_name|first }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Имя -->
+                    <h5 class="card-title mb-1">{{ freelancer.get_full_name }}</h5>
+                    
+                    <!-- Специализации -->
+                    <div class="mb-2">
+                        {% for spec in freelancer.specializations.all|slice:":2" %}
+                        <span class="badge bg-light text-dark me-1">{{ spec.name }}</span>
+                        {% endfor %}
+                        {% if freelancer.specializations.count > 2 %}
+                        <span class="badge bg-light text-dark">+{{ freelancer.specializations.count|add:"-2" }}</span>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Ставка и рейтинг -->
+                    <div class="d-flex justify-content-center align-items-center mb-2">
+                        <span class="fw-bold text-primary me-3">{{ freelancer.hourly_rate }} ₽/час</span>
+                        <span class="text-warning">
+                            {% for i in "12345" %}
+                                {% if forloop.counter <= freelancer.avg_rating|floatformat:"0" %}
+                                <i class="fas fa-star"></i>
+                                {% else %}
+                                <i class="far fa-star"></i>
+                                {% endif %}
+                            {% endfor %}
+                            <span class="text-muted ms-1">({{ freelancer.reviews.count }})</span>
+                        </span>
+                    </div>
+                    
+                    <!-- Статистика -->
+                    <div class="row text-center mb-3">
+                        <div class="col-4">
+                            <small class="text-muted d-block">Загрузка</small>
+                            <strong>{{ freelancer.current_workload }} ч</strong>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-muted d-block">Задачи</small>
+                            <strong>{{ freelancer.active_tasks }}</strong>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-muted d-block">Выполнено</small>
+                            <strong>{{ freelancer.completed_tasks }}</strong>
+                        </div>
+                    </div>
+                    
+                    <!-- Кнопки -->
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{% url 'freelancers:detail' freelancer.pk %}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-eye"></i> Профиль
+                        </a>
+                        {% if user.role == 'chief_project_manager' %}
+                        <a href="{% url 'freelancers:update' freelancer.pk %}" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="text-center py-5">
+                <img src="{% static 'img/empty.svg' %}" alt="Нет данных" style="max-width: 200px;">
+                <h5 class="mt-3">Фрилансеры не найдены</h5>
+                <p class="text-muted">Попробуйте изменить параметры фильтрации</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Пагинация -->
+    {% if page_obj.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="First">
+                    <span aria-hidden="true">&laquo;&laquo;</span>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Previous">
+                    <span aria-hidden="true">&laquo;</span>
+                </a>
+            </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Next">
+                    <span aria-hidden="true">&raquo;</span>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Last">
+                    <span aria-hidden="true">&raquo;&raquo;</span>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Автоматическое обновление при изменении фильтров (опционально)
+    document.querySelectorAll('.filter-panel select').forEach(select => {
+        select.addEventListener('change', function() {
+            this.form.submit();
+        });
+    });
+</script>
+{% endblock %}

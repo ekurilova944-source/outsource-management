@@ -1,0 +1,34 @@
+﻿<div class="modal fade" id="addTimeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Добавить время для задачи: {{ task.task_name }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'timetracking:add_time' task.id %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="hours" class="form-label">Количество часов</label>
+                        <input type="number" step="0.5" min="0.5" max="24"
+                               class="form-control" id="hours" name="hours" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="work_date" class="form-label">Дата работы</label>
+                        <input type="date" class="form-control" id="work_date"
+                               name="work_date" value="{% now 'Y-m-d' %}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Описание работы</label>
+                        <textarea class="form-control" id="description"
+                                  name="description" rows="3" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Добавить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
